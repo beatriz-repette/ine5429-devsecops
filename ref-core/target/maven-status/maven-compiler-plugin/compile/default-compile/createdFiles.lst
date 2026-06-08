@@ -7,8 +7,10 @@ br/ufsc/ref/core/domain/model/Pessoa.class
 br/ufsc/ref/core/domain/model/TrilhaAuditoria.class
 br/ufsc/ref/core/domain/model/AtoRegistral.class
 br/ufsc/ref/core/domain/model/ParticipanteAto.class
+br/ufsc/ref/core/domain/model/NinBloco.class
 br/ufsc/ref/core/domain/repository/AtoRegistralRepository.class
 br/ufsc/ref/core/infrastructure/util/UuidV7.class
 br/ufsc/ref/core/domain/repository/ServentiaRepository.class
+br/ufsc/ref/core/domain/repository/NinBlocoRepository.class
 br/ufsc/ref/core/domain/repository/AverbacaoRepository.class
 br/ufsc/ref/core/domain/model/Serventia.class

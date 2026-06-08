@@ -83,6 +83,20 @@ class ImutabilidadeIT {
     }
 
     @Test
+    void deveBloquearUpdateEmNinBlocos() {
+        UUID blocoId = UuidV7.generate();
+        jdbcTemplate.update(
+            "INSERT INTO nin_blocos (id, serventia_id, tipo_ato, numero_inicio, numero_fim, alocado_em) " +
+            "VALUES (?, ?, ?, ?, ?, NOW())",
+            blocoId, serventiaId, "NASCIMENTO", 1L, 1000L
+        );
+
+        assertThatThrownBy(() ->
+            jdbcTemplate.update("UPDATE nin_blocos SET numero_fim = ? WHERE id = ?", 2000L, blocoId)
+        ).isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
     void deveBloquearUpdateEmTrilhaAuditoria() {
         UUID trilhaId = UuidV7.generate();
         UUID registroId = UuidV7.generate();

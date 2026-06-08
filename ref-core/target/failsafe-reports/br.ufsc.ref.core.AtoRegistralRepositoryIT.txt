@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: br.ufsc.ref.core.AtoRegistralRepositoryIT
 -------------------------------------------------------------------------------
-Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.784 s -- in br.ufsc.ref.core.AtoRegistralRepositoryIT
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.833 s -- in br.ufsc.ref.core.AtoRegistralRepositoryIT
