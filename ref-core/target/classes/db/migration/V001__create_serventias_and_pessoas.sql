@@ -3,7 +3,7 @@ CREATE TABLE serventias (
     cns       VARCHAR(6)   NOT NULL,
     nome      VARCHAR(200) NOT NULL,
     municipio VARCHAR(100) NOT NULL,
-    uf        CHAR(2)      NOT NULL,
+    uf        VARCHAR(2)   NOT NULL,
     criado_em TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     CONSTRAINT pk_serventias     PRIMARY KEY (id),
     CONSTRAINT uq_serventias_cns UNIQUE      (cns),

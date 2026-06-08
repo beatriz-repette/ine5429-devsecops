@@ -1,8 +1,10 @@
 br/ufsc/ref/core/domain/model/Averbacao.class
 br/ufsc/ref/core/domain/repository/PessoaRepository.class
+br/ufsc/ref/core/domain/repository/TrilhaAuditoriaRepository.class
 br/ufsc/ref/core/domain/repository/ParticipanteAtoRepository.class
 br/ufsc/ref/core/RefCoreApplication.class
 br/ufsc/ref/core/domain/model/Pessoa.class
+br/ufsc/ref/core/domain/model/TrilhaAuditoria.class
 br/ufsc/ref/core/domain/model/AtoRegistral.class
 br/ufsc/ref/core/domain/model/ParticipanteAto.class
 br/ufsc/ref/core/domain/repository/AtoRegistralRepository.class
