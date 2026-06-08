@@ -110,11 +110,42 @@ class HashChainIT {
         ));
     }
 
+    @Test
+    void cadeiasSaoIndependentesPorServentia() {
+        Serventia outra = new Serventia();
+        outra.setCns("888888");
+        outra.setNome("Outra Serventia");
+        outra.setMunicipio("São José");
+        outra.setUf("SC");
+        serventiaRepository.save(outra);
+
+        atoRegistralRepository.saveAndFlush(ato("NASCIMENTO", "12345678901", serventia));
+        atoRegistralRepository.saveAndFlush(ato("CASAMENTO",  "11122233344", outra));
+
+        List<TrilhaAuditoria> trilha1 = trilhaAuditoriaRepository
+            .findByServentiaIdOrderByTimestampUtcAsc(serventia.getId());
+        List<TrilhaAuditoria> trilha2 = trilhaAuditoriaRepository
+            .findByServentiaIdOrderByTimestampUtcAsc(outra.getId());
+
+        // cada serventia começa do genesis independentemente
+        assertThat(trilha1).hasSize(1);
+        assertThat(trilha2).hasSize(1);
+        assertThat(trilha1.get(0).getHashAnterior()).isEqualTo("0".repeat(64));
+        assertThat(trilha2.get(0).getHashAnterior()).isEqualTo("0".repeat(64));
+
+        // cadeias distintas produzem hashes distintos
+        assertThat(trilha1.get(0).getHashAtual()).isNotEqualTo(trilha2.get(0).getHashAtual());
+    }
+
     // --- helpers ---
 
     private AtoRegistral ato(String tipoAto, String operadorCpf) {
+        return ato(tipoAto, operadorCpf, serventia);
+    }
+
+    private AtoRegistral ato(String tipoAto, String operadorCpf, Serventia s) {
         AtoRegistral ato = new AtoRegistral();
-        ato.setServentia(serventia);
+        ato.setServentia(s);
         ato.setTipoAto(tipoAto);
         ato.setLivro("A");
         ato.setFolha("01");
