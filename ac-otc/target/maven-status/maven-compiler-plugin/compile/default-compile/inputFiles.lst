@@ -1,0 +1,12 @@
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/Main.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/asn1/OTCObjectIdentifiers.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/asn1/OneTimeCertificateHash.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CASetup.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/issuer/BCOTCIssuer.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/issuer/OTCIssuanceException.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/issuer/OTCIssueRequest.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/issuer/OTCIssueResponse.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/issuer/OTCIssuer.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/spi/InMemoryKeyProvider.java
+/home/beatriz-repette/ref/poc-otc-ref/ac-otc/src/main/java/br/ufsc/labrec/poc/ac/spi/KeyProvider.java
