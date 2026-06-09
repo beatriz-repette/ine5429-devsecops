@@ -41,11 +41,34 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- BouncyCastle (cross-check hash nos testes) -->
+        <!-- ac-otc: emissor de certificados OTC -->
+        <dependency>
+            <groupId>br.ufsc.labrec</groupId>
+            <artifactId>ac-otc</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <exclusions>
+                <!-- ref-core usa logback via Spring Boot; slf4j-simple conflitaria -->
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- BouncyCastle -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
-            <version>${bouncycastle.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+        </dependency>
+
+        <!-- Jackson para serialização canônica -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
 
         <!-- Testes -->

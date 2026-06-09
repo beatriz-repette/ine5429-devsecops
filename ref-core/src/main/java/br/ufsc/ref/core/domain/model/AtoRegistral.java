@@ -46,10 +46,29 @@ public class AtoRegistral {
     @Column(name = "criado_em", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
+    @Column(name = "otc_certificado")
+    private byte[] otcCertificado;
+
+    @Column(name = "otc_serial")
+    private String otcSerial;
+
+    @Column(name = "otc_fingerprint", length = 64)
+    private String otcFingerprint;
+
+    @Column(name = "otc_doc_hash", length = 64)
+    private String otcDocHash;
+
+    @Column(name = "otc_subject_dn")
+    private String otcSubjectDn;
+
+    @Column(name = "otc_emitido_em", nullable = false)
+    private OffsetDateTime otcEmitidoEm;
+
     @PrePersist
     private void prePersist() {
         if (id == null) id = UuidV7.generate();
         if (criadoEm == null) criadoEm = OffsetDateTime.now();
+        if (otcEmitidoEm == null) otcEmitidoEm = OffsetDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -78,4 +97,22 @@ public class AtoRegistral {
 
     public OffsetDateTime getCriadoEm() { return criadoEm; }
     public void setCriadoEm(OffsetDateTime criadoEm) { this.criadoEm = criadoEm; }
+
+    public byte[] getOtcCertificado() { return otcCertificado; }
+    public void setOtcCertificado(byte[] otcCertificado) { this.otcCertificado = otcCertificado; }
+
+    public String getOtcSerial() { return otcSerial; }
+    public void setOtcSerial(String otcSerial) { this.otcSerial = otcSerial; }
+
+    public String getOtcFingerprint() { return otcFingerprint; }
+    public void setOtcFingerprint(String otcFingerprint) { this.otcFingerprint = otcFingerprint; }
+
+    public String getOtcDocHash() { return otcDocHash; }
+    public void setOtcDocHash(String otcDocHash) { this.otcDocHash = otcDocHash; }
+
+    public String getOtcSubjectDn() { return otcSubjectDn; }
+    public void setOtcSubjectDn(String otcSubjectDn) { this.otcSubjectDn = otcSubjectDn; }
+
+    public OffsetDateTime getOtcEmitidoEm() { return otcEmitidoEm; }
+    public void setOtcEmitidoEm(OffsetDateTime otcEmitidoEm) { this.otcEmitidoEm = otcEmitidoEm; }
 }
