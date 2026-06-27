@@ -12,6 +12,7 @@
     <modules>
         <module>ac-otc</module>
         <module>ref-core</module>
+        <module>benchmark</module>
     </modules>
 
     <properties>

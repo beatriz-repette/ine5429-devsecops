@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>br.ufsc.ref</groupId>
+        <artifactId>poc-otc-ref</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>benchmark</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Benchmark de Desempenho Criptográfico</name>
+    <description>
+        Mede operações criptográficas em memória pura (P1), via SoftHSM2
+        PKCS#11 (P2) e o fluxo end-to-end de emissão de OTC (P3).
+        Medição manual com System.nanoTime() — sem JMH.
+    </description>
+
+    <dependencies>
+        <!-- ac-otc: BCOTCIssuer, CASetup, CAKeyMaterial, OTCIssueRequest... -->
+        <dependency>
+            <groupId>br.ufsc.labrec</groupId>
+            <artifactId>ac-otc</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+            <exclusions>
+                <!-- benchmark herda logback transitivamente de ref-core;
+                     slf4j-simple criaria binding duplicado -->
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- ref-core: DadosDoAto e o fluxo de submissão (referência para P3) -->
+        <dependency>
+            <groupId>br.ufsc.ref</groupId>
+            <artifactId>ref-core</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- BouncyCastle 1.78.1 (versões gerenciadas no pom pai) -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>br.ufsc.ref.benchmark.BenchmarkRunner</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

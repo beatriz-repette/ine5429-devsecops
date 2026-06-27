@@ -1,0 +1,139 @@
+{
+  "p1" : [ {
+    "algoritmo" : "Ed25519",
+    "op" : "KEYGEN",
+    "mediaUs" : 36.450974,
+    "p50Us" : 33.386,
+    "p95Us" : 51.355,
+    "p99Us" : 59.436
+  }, {
+    "algoritmo" : "Ed25519",
+    "op" : "SIGN",
+    "mediaUs" : 43.083648000000004,
+    "p50Us" : 29.545,
+    "p95Us" : 39.829,
+    "p99Us" : 49.39
+  }, {
+    "algoritmo" : "Ed25519",
+    "op" : "VERIFY",
+    "mediaUs" : 57.007577,
+    "p50Us" : 55.283,
+    "p95Us" : 71.582,
+    "p99Us" : 86.293
+  }, {
+    "algoritmo" : "ECDSA-P256",
+    "op" : "KEYGEN",
+    "mediaUs" : 90.115284,
+    "p50Us" : 77.208,
+    "p95Us" : 102.173,
+    "p99Us" : 129.24
+  }, {
+    "algoritmo" : "ECDSA-P256",
+    "op" : "SIGN",
+    "mediaUs" : 64.906812,
+    "p50Us" : 62.642,
+    "p95Us" : 74.038,
+    "p99Us" : 88.471
+  }, {
+    "algoritmo" : "ECDSA-P256",
+    "op" : "VERIFY",
+    "mediaUs" : 76.04037,
+    "p50Us" : 74.135,
+    "p95Us" : 93.856,
+    "p99Us" : 129.894
+  }, {
+    "algoritmo" : "RSA-2048",
+    "op" : "KEYGEN",
+    "mediaUs" : 112191.639257,
+    "p50Us" : 95696.563,
+    "p95Us" : 258771.798,
+    "p99Us" : 339347.088
+  }, {
+    "algoritmo" : "RSA-2048",
+    "op" : "SIGN",
+    "mediaUs" : 782.026855,
+    "p50Us" : 771.278,
+    "p95Us" : 826.01,
+    "p99Us" : 849.568
+  }, {
+    "algoritmo" : "RSA-2048",
+    "op" : "VERIFY",
+    "mediaUs" : 28.825913,
+    "p50Us" : 28.567,
+    "p95Us" : 30.164,
+    "p99Us" : 39.667
+  }, {
+    "algoritmo" : "RSA-3072",
+    "op" : "KEYGEN",
+    "mediaUs" : 406757.175333,
+    "p50Us" : 336909.543,
+    "p95Us" : 946728.681,
+    "p99Us" : 1350080.329
+  }, {
+    "algoritmo" : "RSA-3072",
+    "op" : "SIGN",
+    "mediaUs" : 2296.899193,
+    "p50Us" : 2227.343,
+    "p95Us" : 2514.266,
+    "p99Us" : 4124.559
+  }, {
+    "algoritmo" : "RSA-3072",
+    "op" : "VERIFY",
+    "mediaUs" : 51.603151,
+    "p50Us" : 51.261,
+    "p95Us" : 52.873,
+    "p99Us" : 56.332
+  } ],
+  "p2" : [ {
+    "algoritmo" : "ECDSA-P256",
+    "op" : "KEYGEN",
+    "memUs" : 90.115284,
+    "hsmUs" : 136.251606,
+    "overhead" : "+51%"
+  }, {
+    "algoritmo" : "ECDSA-P256",
+    "op" : "SIGN",
+    "memUs" : 64.906812,
+    "hsmUs" : 50.634646000000004,
+    "overhead" : "-22%"
+  }, {
+    "algoritmo" : "RSA-2048",
+    "op" : "KEYGEN",
+    "memUs" : 112191.639257,
+    "hsmUs" : 132371.26998100002,
+    "overhead" : "+18%"
+  }, {
+    "algoritmo" : "RSA-2048",
+    "op" : "SIGN",
+    "memUs" : 782.026855,
+    "hsmUs" : 700.27257,
+    "overhead" : "-10%"
+  }, {
+    "algoritmo" : "Ed25519",
+    "op" : "KEYGEN",
+    "memUs" : null,
+    "hsmUs" : null,
+    "overhead" : "N/A"
+  }, {
+    "algoritmo" : "Ed25519",
+    "op" : "SIGN",
+    "memUs" : null,
+    "hsmUs" : null,
+    "overhead" : "N/A"
+  } ],
+  "p3" : [ {
+    "estrategia" : "OTC-D",
+    "mediaMs" : 0.348686126,
+    "p50Ms" : 0.32545,
+    "p95Ms" : 0.476277,
+    "p99Ms" : 0.592926,
+    "atosPorSeg" : 2867.908773634429
+  }, {
+    "estrategia" : "OTC-B",
+    "mediaMs" : 0.243799626,
+    "p50Ms" : 0.23871,
+    "p95Ms" : 0.281731,
+    "p99Ms" : 0.340417,
+    "atosPorSeg" : 4101.7290157779
+  } ]
+}
