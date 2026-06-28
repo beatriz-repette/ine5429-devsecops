@@ -1,0 +1,11 @@
+scikit-learn==1.9.0
+pandas==3.0.3
+numpy==2.5.0
+scipy
+joblib==1.5.3
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.10.4
+# geração de gráficos do benchmark (rodada como job one-shot)
+matplotlib==3.11.0
+seaborn==0.13.2
