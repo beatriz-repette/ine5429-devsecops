@@ -1,0 +1,64 @@
+# PoC OTC-REF — orquestração completa para demo e benchmarks.
+#
+#   docker compose up --build            → sobe tudo e roda o benchmark completo
+#   docker compose run --rm app demo     → demo integrada (IA → ato → OTC → trilha)
+#   docker compose run --rm app p3-db    → só o P3 end-to-end com Postgres
+#   docker compose run --rm graficos     → gera os PNGs a partir do JSON
+#
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ref_poc
+      POSTGRES_USER: ref
+      POSTGRES_PASSWORD: ref
+    healthcheck:
+      # auth real via scram (mesmo caminho do JDBC), não o bootstrap trust
+      test: ["CMD-SHELL", "PGPASSWORD=ref psql -h 127.0.0.1 -U ref -d ref_poc -tAc 'SELECT 1' || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  ia:
+    build:
+      context: ./demo-ia
+    image: poc-otc-ia:latest
+    ports:
+      - "8000:8000"           # /docs e /classificar acessíveis no host
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/health'); \" || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: poc-otc-app:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      P3_DB_URL: jdbc:postgresql://postgres:5432/ref_poc
+      P3_DB_USER: ref
+      P3_DB_PASS: ref
+      IA_URL: http://ia:8000
+    volumes:
+      # resultados (JSON + PNGs) visíveis no host
+      - ./benchmark/resultados:/app/benchmark/resultados
+    command: ["all"]          # P1/P2/P3 + P3-DB
+
+  # Job one-shot: gera os gráficos assim que o benchmark (app) termina.
+  graficos:
+    image: poc-otc-ia:latest
+    depends_on:
+      app:
+        condition: service_completed_successfully
+      ia:
+        condition: service_started
+    volumes:
+      - ./benchmark/resultados:/work
+    working_dir: /work
+    command: ["python", "gerar_graficos.py"]

@@ -1,0 +1,8 @@
+# Artefatos de build e ruído — não enviar ao contexto Docker
+**/target/
+.git/
+.idea/
+**/*.iml
+demo-ia/
+TestSoftHSM.class
+*.class
