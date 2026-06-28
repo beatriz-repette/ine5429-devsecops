@@ -60,7 +60,7 @@ public class AtoSubmissionService {
     public AtoComOtc submeter(DadosDoAto dados) {
         try {
             // Passo 1: serialização canônica (TreeMap garante ordem alfabética das chaves)
-            // [REVISAR-BEATRIZ] Formato das chaves e inclusão de participantes — ver INTEGRACAO_NOTAS.md
+            // [REVISAR-BEATRIZ] Formato das chaves e inclusão de participantes a revisar
             var canonical = new TreeMap<String, Object>();
             canonical.put("dataAto", dados.dataAto().toString());
             canonical.put("folha", dados.folha());
@@ -82,7 +82,7 @@ public class AtoSubmissionService {
             KeyPair ephemeralPair = gen.generateKeyPair();
 
             // Passo 4: emitir OTC
-            // [REVISAR-BEATRIZ] Subject DN: CN=<operadorCpf>,O=REF-RCPN,C=BR — ver INTEGRACAO_NOTAS.md
+            // [REVISAR-BEATRIZ] Subject DN: CN=<operadorCpf>,O=REF-RCPN,C=BR
             String subjectDn = "CN=" + dados.operadorCpf() + ",O=REF-RCPN,C=BR";
             var request = new OTCIssueRequest(
                     ephemeralPair.getPublic(),

@@ -1,177 +1,132 @@
-# poc-otc-ref — PoC Registro de Eventos de Fatos (REF)
+# poc-otc-ref
 
-Prova de conceito do módulo de banco de dados imutável do sistema REF, desenvolvida na disciplina **INE5448** (UFSC), sob orientação de Gustavo Zambonin (LabREC/UFSC).
+Prova de conceito do componente criptográfico e de IA do **Registro Eletrônico
+Federado (REF)** para o Registro Civil das Pessoas Naturais brasileiro,
+desenvolvida na disciplina **INE5448** (UFSC), sob orientação de Gustavo
+Zambonin (LabREC/UFSC).
 
-Referência: Mayr et al., *A Blockchain-Free Immutable Ledger for Civil Registry*, arXiv:2208.03951v2, 2024.
+A PoC segue o modelo de Certificados de Uso Único de Mayr et al.
+([arXiv:2208.03951v2](https://arxiv.org/abs/2208.03951)) e os requisitos de
+rastreabilidade individual do Provimento n.º 213/2026 do CNJ.
+
+---
+
+## Visão geral
+
+O sistema tem três partes que se integram em um fluxo único:
+
+1. **Emissão de OTC** (`ac-otc`) — cada ato registral recebe um certificado X.509
+   distinto, com a extensão crítica `OneTimeCertificateHash` que vincula o
+   certificado ao hash SHA-256 do documento. A chave privada Ed25519 é descartada
+   após o uso, o que dispensa revogação (CRL/OCSP) e custódia de longo prazo.
+
+2. **Banco imutável** (`ref-core`) — PostgreSQL com imutabilidade garantida por
+   *triggers* (bloqueio de `UPDATE`/`DELETE`) e uma cadeia de hash de auditoria
+   por serventia, verificável de forma independente em Java e em SQL.
+
+3. **Classificação de risco por IA** (`demo-ia`) — classificador de averbações em
+   texto livre (trivial, procedural, substantiva legítima, suspeita), que dá o
+   "aval" de risco antes do registro. Atua como camada complementar ao OTC.
+
+A **demo integrada** encadeia tudo: averbação → aval da IA → submissão do ato →
+OTC emitido → trilha de auditoria.
+
+---
+
+## Arquitetura
+
+```
+                 ┌─────────────┐        ┌─────────────────────────┐
+   submissão     │   ref-core  │  HTTP  │   demo-ia (FastAPI)     │
+   de ato  ─────▶│  (Spring)   │───────▶│   classificador v3      │
+                 │             │        │   POST /classificar     │
+                 └──────┬──────┘        └─────────────────────────┘
+                        │ usa (biblioteca Maven)
+                 ┌──────▼──────┐        ┌─────────────┐
+                 │   ac-otc    │        │  PostgreSQL │
+                 │ (emissor    │        │  (imutável, │
+                 │  de OTC)    │        │   Flyway)   │
+                 └─────────────┘        └─────────────┘
+```
+
+---
+
+## Como rodar
+
+> Pré-requisito: **apenas Docker**. Java, Maven, SoftHSM2 e Python ficam todos
+> dentro das imagens.
+
+```bash
+make demo        # demo integrada: averbação → aval da IA → ato → OTC → trilha
+make benchmark   # benchmark criptográfico completo + gráficos
+```
+
+Demo com um texto próprio:
+
+```bash
+make demo TEXTO="Altera de Carlos para Beatriz."   # classificada como suspeita
+```
+
+Outros atalhos: `make up` / `make down` (infra), `make graficos`, `make logs`.
+Detalhes de execução em [`DOCKER.md`](DOCKER.md).
 
 ---
 
 ## Stack
 
-| Componente  | Versão |
-|-------------|--------|
-| Java        | 21     |
-| Spring Boot | 3.3.5  |
-| PostgreSQL  | 16     |
-| Flyway      | gerenciado pelo Spring Boot |
-| Bouncy Castle | 1.78.1 |
-| Testcontainers | gerenciado pelo Spring Boot |
+| Componente      | Versão / Tecnologia          |
+|-----------------|------------------------------|
+| Linguagem       | Java 21, Python 3.12         |
+| Aplicação       | Spring Boot 3.3.5            |
+| Criptografia    | Bouncy Castle 1.78.1 (Ed25519) |
+| Banco           | PostgreSQL 16 + Flyway       |
+| HSM simulado    | SoftHSM2 (PKCS#11)           |
+| IA              | scikit-learn (TF-IDF + Random Forest) |
+| Orquestração    | Docker Compose               |
 
 ---
 
-## Estrutura do projeto
+## Resultados
 
-```
-poc-otc-ref/          ← pom pai (multi-módulo)
-└── ref-core/         ← módulo desta semana
-    ├── src/main/
-    │   ├── java/br/ufsc/ref/core/
-    │   │   ├── domain/model/          ← entidades JPA
-    │   │   ├── domain/repository/     ← Spring Data repositories
-    │   │   └── infrastructure/util/   ← UuidV7
-    │   └── resources/db/migration/    ← Flyway V001–V005
-    └── src/test/                      ← testes de integração (Testcontainers)
-```
+Medições e avaliação completas no
+[relatório final](relatorio/relatorio-final.pdf). Destaques:
 
----
-
-## Como rodar os testes
-
-> Requisito: Docker em execução.
-
-```bash
-cd ref-core
-mvn verify
-```
-
-Os testes são todos de integração (`*IT.java`) e sobem um container `postgres:16-alpine` automaticamente via Testcontainers.
+- **Criptografia:** a geração de chave Ed25519 (≈35 µs) é cerca de quatro ordens
+  de grandeza mais barata que a do RSA-3072 (≈404 ms), o que torna a emissão de
+  um OTC por ato praticável em cartório.
+- **Fluxo com persistência:** ≈3,25 ms por ato (≈308 atos/s) — dominado pelo
+  banco, não pela criptografia.
+- **Classificador (v3):** acurácia de 99,2%, F1 macro 0,99 e recall de 100% na
+  classe de maior risco no conjunto de teste.
 
 ---
 
-## Modelo de dados
+## Estrutura do repositório
 
-### Diagrama ER
-
-```mermaid
-erDiagram
-    serventias {
-        uuid        id          PK
-        varchar(6)  cns         UK
-        varchar(200) nome
-        varchar(100) municipio
-        varchar(2)  uf
-        timestamptz criado_em
-    }
-    pessoas {
-        uuid        id          PK
-        varchar(120) nome
-        varchar(11) cpf         UK
-        date        data_nascimento
-        timestamptz criado_em
-    }
-    atos_registrais {
-        uuid        id          PK
-        uuid        serventia_id FK
-        varchar(50) tipo_ato
-        varchar(20) livro
-        varchar(10) folha
-        varchar(10) termo
-        date        data_ato
-        varchar(11) operador_cpf
-        timestamptz criado_em
-    }
-    participantes_atos {
-        uuid        id          PK
-        uuid        ato_id      FK
-        uuid        pessoa_id   FK
-        varchar(50) papel
-        timestamptz criado_em
-    }
-    averbacoes {
-        uuid        id          PK
-        uuid        ato_id      FK
-        varchar(100) tipo_averbacao
-        text        descricao
-        varchar(11) operador_cpf
-        date        data_averbacao
-        timestamptz criado_em
-    }
-    trilha_auditoria {
-        uuid        id          PK
-        varchar(100) operacao
-        varchar(11) operador_cpf
-        uuid        serventia_id FK
-        timestamptz timestamp_utc
-        varchar(64) hash_anterior
-        varchar(64) hash_atual
-        varchar(50) tabela_ref
-        uuid        registro_id
-    }
-    nin_blocos {
-        uuid        id          PK
-        uuid        serventia_id FK
-        varchar(50) tipo_ato
-        bigint      numero_inicio
-        bigint      numero_fim
-        timestamptz alocado_em
-    }
-
-    serventias    ||--o{ atos_registrais   : "registra"
-    serventias    ||--o{ trilha_auditoria  : "auditada em"
-    serventias    ||--o{ nin_blocos        : "possui blocos"
-    atos_registrais ||--o{ participantes_atos : "tem"
-    atos_registrais ||--o{ averbacoes       : "recebe"
-    pessoas       ||--o{ participantes_atos : "participa em"
 ```
+poc-otc-ref/
+├── ac-otc/           emissor de OTCs (X.509 + Bouncy Castle)
+├── ref-core/         banco imutável + submissão de atos (Spring Boot)
+│   └── src/main/resources/db/migration/   V001–V006 (Flyway)
+├── benchmark/        BenchmarkRunner, P3DatabaseBenchmark, DemoIntegrada
+│   └── resultados/   benchmark_results.json + gráficos
+├── demo-ia/          serviço FastAPI + modelo v3 (snapshot)
+├── docker/           Dockerfile e entrypoint da imagem app
+├── relatorio/        relatório final (LaTeX + PDF)
+├── docker-compose.yml
+├── Makefile
+└── DOCKER.md
+```
+
+O pipeline de treino do classificador fica fora deste repositório, em `../ia/`;
+o modelo treinado (`classificador_v3.joblib`) é versionado aqui como snapshot da
+demo.
 
 ---
 
-## Imutabilidade
+## Contexto acadêmico
 
-Todas as tabelas possuem triggers Postgres que bloqueiam `UPDATE` e `DELETE`:
-
-```sql
--- dispara em qualquer tentativa de modificação
-RAISE EXCEPTION 'Operação % não permitida: tabela % é imutável', TG_OP, TG_TABLE_NAME;
-```
-
-A imutabilidade é garantida no banco de dados, independentemente da camada de aplicação.
-
----
-
-## Hash chain
-
-Cada `INSERT` em `atos_registrais` dispara automaticamente um registro em `trilha_auditoria` com a fórmula:
-
-```
-hash_atual = SHA256(hash_anterior | operacao | operador_cpf | id_serventia | timestamp_utc)
-```
-
-- Separador: `|`
-- Timestamp: sempre UTC com 3 dígitos de milissegundos — ex: `2024-01-15T18:30:00.123Z`
-- UUID da serventia: minúsculas com hífens (formato canônico)
-- Genesis hash: `"0" × 64`
-- A cadeia é **independente por serventia**
-
-O cálculo é replicado em Java (`HashChainIT`) e comparado com o valor produzido pelo trigger Postgres, garantindo equivalência entre as duas implementações.
-
----
-
-## Migrations Flyway
-
-| Versão | Descrição |
-|--------|-----------|
-| V001   | Tabelas `serventias` e `pessoas` |
-| V002   | Tabelas `atos_registrais`, `participantes_atos` e `averbacoes` |
-| V003   | Tabela `trilha_auditoria` + triggers de imutabilidade em todas as tabelas |
-| V004   | Trigger de hash chain em `atos_registrais` (requer extensão `pgcrypto`) |
-| V005   | Tabela `nin_blocos` + trigger de imutabilidade |
-
----
-
-## Fora do escopo desta PoC
-
-- API REST
-- Integração com ac-otc e validação cripto de certificados OTC
-- Lógica de alocação de blocos NIN
-- TLS / autenticação
+- **Disciplina:** INE5448 — Tópicos Especiais em Aplicações Tecnológicas I (UFSC)
+- **Tutor:** Gustavo Zambonin (LabREC/UFSC)
+- **Referência:** Mayr, Zambonin, Schardong, Custódio. *One-Time Certificates for
+  Reliable and Secure Document Signing*. arXiv:2208.03951v2, 2024.

@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Dados de entrada para submissão de um ato registral.
  *
- * [REVISAR-BEATRIZ] Participantes omitidos nesta versão — ver INTEGRACAO_NOTAS.md.
+ * [REVISAR-BEATRIZ] Participantes omitidos nesta versão da PoC.
  */
 public record DadosDoAto(
         UUID serventiaId,
