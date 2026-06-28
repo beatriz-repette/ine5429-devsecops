@@ -115,8 +115,50 @@ def grafico_p3():
     print("Salvo: p3_end_to_end.png")
 
 
+# ── P3-DB — cripto-only vs end-to-end com Postgres ───────────────────────────
+def grafico_p3_db():
+    if "p3_db" not in data or not data["p3_db"]:
+        print("p3_db ausente — pulando gráfico de comparação com banco.")
+        return
+
+    # Baseline cripto-only OTC-D (do P3 puro) vs end-to-end com persistência
+    otc_d_cripto = next((r for r in data.get("p3", []) if r["estrategia"] == "OTC-D"), None)
+    otc_d_db = data["p3_db"][0]
+
+    rotulos, latencia, throughput = [], [], []
+    if otc_d_cripto:
+        rotulos.append("OTC-D\n(cripto-only)")
+        latencia.append(otc_d_cripto["mediaMs"])
+        throughput.append(otc_d_cripto["atosPorSeg"])
+    rotulos.append("OTC-D\n(end-to-end + DB)")
+    latencia.append(otc_d_db["mediaMs"])
+    throughput.append(otc_d_db["atosPorSeg"])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+    cores = sns.color_palette("deep", len(rotulos))
+
+    ax1.bar(rotulos, latencia, color=cores)
+    ax1.set_ylabel("Latência média (ms)")
+    ax1.set_title("P3 — Latência: Cripto-only vs End-to-End com Postgres")
+    for i, v in enumerate(latencia):
+        ax1.annotate(f"{v:.2f} ms", (i, v), ha="center", va="bottom", fontsize=9)
+
+    ax2.bar(rotulos, throughput, color=cores)
+    ax2.set_ylabel("Vazão (atos/segundo)")
+    ax2.set_title("P3 — Vazão: Cripto-only vs End-to-End com Postgres")
+    for i, v in enumerate(throughput):
+        ax2.annotate(f"{v:.0f}", (i, v), ha="center", va="bottom", fontsize=9)
+
+    fig.suptitle("P3-DB — Impacto da Persistência Real no Fluxo de Submissão", fontsize=13)
+    plt.tight_layout()
+    fig.savefig(BASE / "p3_db_end_to_end.png", dpi=150)
+    plt.close(fig)
+    print("Salvo: p3_db_end_to_end.png")
+
+
 if __name__ == "__main__":
     grafico_p1()
     grafico_p2()
     grafico_p3()
+    grafico_p3_db()
     print("Gráficos gerados em:", BASE)

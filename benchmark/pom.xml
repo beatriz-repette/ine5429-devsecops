@@ -20,6 +20,12 @@
         Medição manual com System.nanoTime() — sem JMH.
     </description>
 
+    <properties>
+        <!-- main class padrão; sobrescreva com -Dexec.mainClass=... para rodar
+             o P3DatabaseBenchmark (end-to-end com Postgres). -->
+        <exec.mainClass>br.ufsc.ref.benchmark.BenchmarkRunner</exec.mainClass>
+    </properties>
+
     <dependencies>
         <!-- ac-otc: BCOTCIssuer, CASetup, CAKeyMaterial, OTCIssueRequest... -->
         <dependency>
@@ -61,7 +67,8 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>br.ufsc.ref.benchmark.BenchmarkRunner</mainClass>
+                    <!-- Default sobrescrevível via -Dexec.mainClass=... -->
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
         </plugins>
