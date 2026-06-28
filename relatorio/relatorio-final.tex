@@ -1,0 +1,1070 @@
+% ===============================
+% Relatório Final de PoC (INE5448) — LabREC/UFSC
+% ===============================
+
+\documentclass[12pt,a4paper]{article}
+
+% ---- Codificação, idioma e fontes ----
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+\DeclareUnicodeCharacter{00B5}{\ensuremath{\mu}}
+\DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+\DeclareUnicodeCharacter{2713}{\ensuremath{\checkmark}}
+\DeclareUnicodeCharacter{2014}{---}
+\DeclareUnicodeCharacter{2013}{--}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{times}
+
+% ---- Matemática, figuras e links ----
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.5em}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{csquotes}
+\usepackage{listings}
+\usepackage{subcaption}
+\usepackage{multirow}
+
+% ---- Configuração de hyperlinks ----
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    citecolor=blue,
+    pdftitle={Relatório de PoC - INE5448},
+    pdfpagemode=FullScreen,
+}
+
+% ---- Configuração de listagens de código ----
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    tabsize=2,
+    commentstyle=\color{gray},
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    literate=
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+        {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+        {à}{{\`a}}1 {è}{{\`e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+        {À}{{\`A}}1 {È}{{\'E}}1 {Ì}{{\`I}}1 {Ò}{{\`O}}1 {Ù}{{\`U}}1
+        {ä}{{\"a}}1 {ë}{{\"e}}1 {ï}{{\"i}}1 {ö}{{\"o}}1 {ü}{{\"u}}1
+        {Ä}{{\"A}}1 {Ë}{{\"E}}1 {Ï}{{\"I}}1 {Ö}{{\"O}}1 {Ü}{{\"U}}1
+        {â}{{\^a}}1 {ê}{{\^e}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1
+        {Â}{{\^A}}1 {Ê}{{\^E}}1 {Î}{{\^I}}1 {Ô}{{\^O}}1 {Û}{{\^U}}1
+        {ã}{{\~a}}1 {õ}{{\~o}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1
+        {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+        {ñ}{{\~n}}1 {Ñ}{{\~N}}1
+}
+
+\usepackage[table]{xcolor}
+
+% ---- Bibliografia numérica (biber) ----
+\usepackage[backend=biber,style=numeric,sorting=nyt,maxbibnames=99]{biblatex}
+\addbibresource{ref.bib}
+
+% ---- Informações do documento ----
+\title{\textbf{OTCs, Imutabilidade e Classifica\c{c}\~ao de Risco por IA\\
+no Registro Civil Eletr\^onico}}
+\author{Beatriz Reis Repette\\
+\small Disciplina INE5448 --- T\'opicos Especiais em Aplica\c{c}\~oes Tecnol\'ogicas I\\
+\small Tutor: Gustavo Zambonin (LabREC/UFSC)\\
+\small Universidade Federal de Santa Catarina}
+
+\date{\small \today}
+
+% ==== Início do Documento ====
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------
+% RESUMO
+% ---------------------------------------------------------------
+\begin{abstract}
+Este trabalho implementa uma prova de conceito (PoC) do componente
+criptográfico e de inteligência artificial do Registro Eletrônico Federado
+(REF) para o Registro Civil das Pessoas Naturais brasileiro, seguindo os
+requisitos de rastreabilidade individual do Provimento n.º 213/2026 do CNJ.
+A PoC tem três partes. A primeira emite Certificados de Uso Único (OTCs)
+no modelo de Mayr et al.: cada ato registral recebe um certificado X.509
+distinto, com extensão crítica que vincula o certificado ao hash SHA-256 do
+documento, e a chave privada é descartada após o uso. A segunda é um banco de
+dados imutável em PostgreSQL, com imutabilidade garantida por gatilhos no
+próprio banco e uma cadeia de hash de auditoria verificável de forma
+independente em Java e em SQL. A terceira é um classificador de risco de
+averbações em texto livre, que atua como camada complementar de avaliação
+semântica. Um benchmark próprio mede o custo das operações criptográficas em
+memória, via HSM simulado (SoftHSM2) e no fluxo de ponta a ponta com banco.
+O Ed25519 gera chaves cerca de quatro ordens de grandeza mais rápido que o
+RSA-3072, o que torna a emissão por operação praticável em cartório. O
+classificador atinge acurácia de 99,2\% e recall de 100\% na classe de maior
+risco no conjunto de teste. Todo o sistema roda em containers, com a demonstração
+completa acionada por um único comando.
+\end{abstract}
+
+\textbf{Palavras-chave:} certificado de uso único, registro civil, imutabilidade,
+cadeia de hash, classificação de texto, Ed25519.
+
+\tableofcontents
+
+% ==============================================================
+% SEÇÃO 1 — INTRODUÇÃO
+% ==============================================================
+\section{Introdução}
+\label{sec:introducao}
+
+O Registro Civil das Pessoas Naturais (RCPN) brasileiro está em transição para
+um modelo eletrônico federado. A Lei 14.382/2022 instituiu o Sistema Eletrônico
+dos Registros Públicos (SERP)~\cite{lei14382} e o Provimento n.º 213/2026 do
+CNJ~\cite{cnj2026prov213} passou a exigir rastreabilidade individual por
+operação de cartório. Cada ato precisa de garantia criptográfica de integridade
+e de uma trilha de auditoria que terceiros possam verificar sem confiar apenas
+na palavra do operador.
+
+Este trabalho implementa uma prova de conceito (PoC) do componente criptográfico
+e de IA do Registro Eletrônico Federado (REF). A PoC reúne três peças: emissão
+de Certificados de Uso Único (OTCs)~\cite{mayr2024otc}, um banco de dados
+imutável com cadeia de hash de auditoria, e um classificador de risco que avalia
+o texto das averbações antes do registro.
+
+\subsection{Motivação}
+A assinatura digital de documentos por meio de PKI tradicional carrega dois
+custos crônicos: a custódia de chaves privadas por anos e a revogação de
+certificados via CRL ou OCSP~\cite{rfc5280}. Em uma rede de milhares de
+serventias, esses custos crescem rápido. O modelo OTC remove os dois ao emitir
+um certificado por documento e descartar a chave logo após a assinatura. O REF
+precisa, ao mesmo tempo, de um registro que ninguém possa alterar depois de
+escrito, inclusive um administrador com acesso ao banco. E precisa de um
+mecanismo que sinalize averbações de risco --- alterações de nome, filiação ou
+data sem fundamentação clara --- para revisão humana. As três necessidades
+motivam as três peças da PoC.
+
+\subsection{Objetivos}
+O objetivo deste estudo é demonstrar, com código executável e medições próprias,
+que o modelo OTC, um banco imutável com cadeia de hash e um classificador de
+risco formam um conjunto coerente para o registro civil eletrônico. Buscamos
+responder às seguintes perguntas centrais:
+
+\begin{itemize}
+    \item{} A emissão de um certificado por ato é praticável no volume de uma
+    serventia, e qual algoritmo de assinatura sustenta esse volume?
+    \item{} A imutabilidade e a auditabilidade podem ser garantidas no banco de
+    dados, de forma independente da camada de aplicação?
+    \item{} Um classificador de texto simples consegue separar averbações triviais
+    de averbações suspeitas com precisão suficiente para servir de filtro?
+\end{itemize}
+
+\subsection{Descrição do Problema}
+O problema técnico tem três frentes acopladas. Na frente criptográfica, emitir um
+certificado por documento troca o custo de revogação pelo custo de geração de
+chaves; o desafio é medir esse custo e escolher um algoritmo que o torne
+desprezível. Na frente de dados, garantir imutabilidade exige uma barreira que
+nenhum bypass da aplicação contorne, e uma cadeia de hash cuja fórmula seja
+reproduzível por verificadores externos. Na frente de IA, separar
+``Anna $\rightarrow$ Ana'' (correção trivial) de ``Rogério $\rightarrow$ Everton''
+(troca suspeita) é difícil porque os dois textos têm estrutura idêntica e
+diferem só na distância de edição entre os termos.
+
+% ==============================================================
+% SEÇÃO 2 — FUNDAMENTAÇÃO TEÓRICA
+% ==============================================================
+\section{Fundamentação Teórica e Estado da Arte}
+\label{sec:fundamentacao}
+
+Esta seção cobre os quatro pilares técnicos da PoC: a infraestrutura de chave
+pública e o modelo OTC que a substitui, a integridade por cadeia de hash, a
+classificação de texto com TF-IDF e Random Forest, e os aspectos de
+explicabilidade, segurança e privacidade.
+
+\subsection{Técnicas Relevantes para o Problema}
+
+\subsubsection{Abordagens Clássicas}
+A PKI tradicional~\cite{rfc5280} associa uma identidade a uma chave pública por
+meio de um certificado X.509 de validade longa. O modelo tem dois pontos
+sensíveis. O primeiro é a custódia da chave privada: mantê-la segura por anos
+exige tokens físicos ou serviços em nuvem, com custo e risco. O segundo é a
+revogação: quando uma chave vaza, o sistema depende de CRLs ou OCSP para
+invalidar o certificado, mecanismos lentos e sujeitos a falha.
+
+O modelo de Certificados de Uso Único (OTC) de Mayr et al.~\cite{mayr2024otc}
+inverte a premissa. Em vez de um certificado reutilizado por anos, emite-se um
+certificado por documento. O fluxo gera um par de chaves novo para a operação,
+calcula o hash do documento, e a Autoridade Certificadora emite um X.509 que
+carrega esse hash em uma extensão crítica, a \texttt{OneTimeCertificateHash}.
+O documento é assinado e a chave privada é descartada. Como a chave deixa de
+existir, ela é inútil mesmo que descoberta depois: o conjunto de assinaturas
+válidas para aquele certificado tem exatamente um elemento. Isso dispensa CRL e
+OCSP no nível do usuário e o certificado pode ter \texttt{notAfter} no ano 9999.
+Os autores demonstram duas propriedades formais: \emph{forward security} (o
+comprometimento futuro não falsifica assinaturas passadas) e infalsificabilidade
+das assinaturas vinculadas. O custo é a geração de chaves por operação, mitigada
+por duas estratégias: OTC-D, que gera a chave sob demanda, e OTC-B, que
+pré-gera um lote de chaves para consumo imediato.
+
+A integridade do registro usa funções de hash criptográfico. Encadear o hash de
+cada evento com o hash do evento anterior produz um \emph{log} append-only: alterar
+um registro antigo invalida todos os hashes seguintes. É o mesmo princípio de um
+\emph{ledger}, sem a necessidade de uma blockchain distribuída.
+
+\subsubsection{Abordagens Baseadas em ML/DL}
+A classificação de averbações é um problema de classificação de texto curto em
+português. A representação clássica é TF-IDF~\cite{salton1988}, que pondera cada
+termo pela frequência no documento e pela raridade no corpus. Sobre essa
+representação esparsa, um Random Forest~\cite{breiman2001} --- conjunto de árvores
+de decisão treinadas em subamostras --- oferece bom desempenho com pouco ajuste e
+resistência a sobreajuste. A PoC usa a implementação do
+scikit-learn~\cite{pedregosa2011scikit}.
+
+Modelos de linguagem baseados em \emph{transformers} (como BERT em português)
+seriam a alternativa moderna e provavelmente superariam o TF-IDF em corpus real.
+Não foram usados por duas razões: o conjunto de dados é sintético e pequeno, o
+que limita o ganho de modelos grandes; e a explicabilidade do TF-IDF + Random
+Forest é direta, o que importa em um contexto jurídico. A PoC adiciona ainda uma
+\emph{feature} de distância de edição: para averbações no formato ``de X para Y'',
+calcula a razão de similaridade entre os termos (via \texttt{SequenceMatcher} do
+\texttt{difflib}), a diferença de comprimento normalizada e a sobreposição de
+caracteres. Essas três medidas são concatenadas à matriz TF-IDF. A motivação é
+exatamente o par ``Anna $\rightarrow$ Ana'' (trivial) contra
+``Rogério $\rightarrow$ Everton'' (suspeito): mesma estrutura textual, distância
+de edição oposta.
+
+\subsection{Explicabilidade em Modelos de IA}
+A explicabilidade aqui não é acessório: um operador de cartório precisa entender
+por que uma averbação foi sinalizada. O Random Forest expõe a importância de cada
+\emph{feature}, e o serviço de IA da PoC traduz isso em uma resposta direta. Para
+cada texto classificado, o sistema retorna a classe, a probabilidade de cada
+classe e os cinco termos de maior peso TF-IDF naquele texto --- uma explicação
+local barata, no espírito de métodos como o LIME~\cite{ribeiro2016lime}, mas
+obtida diretamente do modelo. Essa explicação permite que o operador confirme se
+o motivo da sinalização faz sentido antes de escalar para revisão humana.
+
+\subsection{Segurança e Privacidade em Sistemas de IA}
+A PoC trata dados do registro civil --- nome, CPF, data de nascimento, filiação
+--- que são dados pessoais sob a LGPD~\cite{lgpd2018}, alguns sensíveis. A
+superfície de risco tem duas faces: a do sistema criptográfico e a do
+classificador.
+
+\subsubsection{Ataques Adversariais}
+Um classificador de texto pode ser enganado por entradas construídas. No contexto
+de averbações, um operador mal-intencionado poderia redigir uma alteração de fundo
+com a estrutura linguística de uma correção trivial para escapar da sinalização
+--- por exemplo, vestir uma troca de filiação com vocabulário de erro de
+digitação. A \emph{feature} de distância de edição reduz parte desse espaço,
+porque mede a relação entre os termos e não só as palavras presentes. Ainda
+assim, o classificador é uma camada de triagem, não uma barreira: a decisão final
+cabe à revisão humana, e a sinalização errada para baixo risco não desfaz a
+garantia de integridade do OTC, que é independente do conteúdo semântico.
+
+\subsubsection{Conformidade com a LGPD}
+Os artigos mais relevantes são o da finalidade específica (Art. 6º, I), o da
+minimização (Art. 6º, III), o da segurança (Art. 46) e o da não discriminação
+(Art. 6º, IX)~\cite{lgpd2018}. O registro civil tem finalidade legal definida, o
+que cobre a base legal do tratamento. A PoC não implementa anonimização nem
+pseudonimização --- limitação real, detalhada na Seção~\ref{sec:checklist}. A
+cadeia de hash dá rastreabilidade de quem operou o quê. O classificador opera só
+sobre o texto da averbação e não usa atributos de origem, raça ou grupo, o que
+reduz o risco de discriminação direta.
+
+\subsection{Gaps e Oportunidades}
+\begin{enumerate}
+    \item \textbf{Custo da emissão por operação} --- o modelo OTC é descrito e
+    medido na literatura, mas faltava uma medição própria, com hardware e stack
+    desta PoC, que confirmasse a escolha do algoritmo de assinatura.
+    \item \textbf{Imutabilidade verificável de forma independente} --- garantir
+    que a cadeia de hash produzida pelo banco coincide com um cálculo externo em
+    outra linguagem, evitando que a verificação dependa do mesmo código que
+    gravou o dado.
+    \item \textbf{Triagem semântica de averbações} --- a literatura de OTC trata
+    integridade do conteúdo após a assinatura, mas não avalia o risco do conteúdo
+    antes do registro; o classificador preenche essa lacuna como camada ortogonal.
+\end{enumerate}
+
+% ==============================================================
+% SEÇÃO 3 — OBJETIVOS E MÉTRICAS DE SUCESSO
+% ==============================================================
+\section{Objetivos e Métricas de Sucesso}
+\label{sec:objetivos}
+
+O sucesso da PoC é medido por números concretos, não por impressão. Cada objetivo
+tem uma métrica associada e um critério.
+
+\subsection{Objetivos do Estudo}
+\begin{itemize}
+    \item{} Implementar a emissão de OTCs com Ed25519 e medir o custo de geração,
+    assinatura e verificação em memória e via HSM simulado.
+    \item{} Implementar um banco imutável com cadeia de hash e provar a
+    equivalência entre o cálculo do banco (PostgreSQL/pgcrypto) e um cálculo
+    independente em Java.
+    \item{} Treinar um classificador de risco de averbações e avaliar acurácia,
+    F1 e, em especial, o recall da classe suspeita.
+\end{itemize}
+
+\subsection{Métricas de Sucesso}
+\begin{enumerate}
+    \item \textbf{Latência e vazão criptográfica.} Tempo médio e percentis (p50,
+    p95, p99) de KEYGEN, SIGN e VERIFY por algoritmo, e atos por segundo no fluxo
+    de ponta a ponta. Justificativa: o volume de uma serventia precisa caber na
+    capacidade medida.
+    \item \textbf{Equivalência da cadeia de hash.} Igualdade bit a bit entre o
+    hash do gatilho PostgreSQL e o hash recalculado em Java. Justificativa: sem
+    essa igualdade, a auditoria independente não é possível.
+    \item \textbf{Qualidade do classificador.} Acurácia, F1 macro e recall por
+    classe no conjunto de teste retido. Justificativa: um falso negativo na classe
+    suspeita é o erro mais caro; o recall dessa classe é a métrica principal.
+\end{enumerate}
+
+% ==============================================================
+% SEÇÃO 4 — ESCOPO DA SOLUÇÃO E REQUISITOS
+% ==============================================================
+\section{Escopo da Solução e Requisitos}
+\label{sec:escopo}
+
+A PoC é um recorte funcional do REF, voltado a validar as decisões de arquitetura
+criptográfica, de imutabilidade e de IA. Não é um produto de produção.
+
+\subsection{Escopo da Solução}
+O escopo da solução abrange:
+\begin{itemize}
+    \item{} Emissão de OTCs X.509 com Ed25519 e a extensão crítica
+    \texttt{OneTimeCertificateHash}, incluindo a AC raiz autoassinada.
+    \item{} Banco imutável em PostgreSQL com gatilhos de bloqueio de
+    \texttt{UPDATE}/\texttt{DELETE} e cadeia de hash de auditoria por serventia.
+    \item{} Integração ato $\rightarrow$ OTC: serialização canônica, hash,
+    emissão, verificação e gravação com trilha automática.
+    \item{} Classificador de risco de averbações em quatro classes, exposto como
+    serviço HTTP.
+    \item{} Benchmark de desempenho criptográfico em três cenários e demonstração
+    integrada containerizada.
+\end{itemize}
+
+Não fazem parte do escopo atual:
+\begin{itemize}
+    \item{} API REST pública, autenticação por JWT e TLS entre componentes
+    (rodam no mesmo processo nesta PoC).
+    \item{} Persistência do documento canônico exato, integração com HSM físico
+    (Kryptus) e treino do classificador com corpus real rotulado.
+\end{itemize}
+
+\subsection{Requisitos Funcionais}
+\begin{enumerate}
+    \item{} Emitir um certificado X.509 distinto por ato, vinculado ao hash
+    SHA-256 do documento serializado.
+    \item{} Bloquear qualquer alteração ou remoção de registros já gravados.
+    \item{} Gerar, a cada ato, um evento de auditoria encadeado por hash.
+    \item{} Classificar o texto de uma averbação e devolver a classe de risco com
+    probabilidades e termos relevantes.
+\end{enumerate}
+
+\subsection{Requisitos Não-Funcionais}
+\begin{itemize}
+    \item \textbf{Desempenho:} a emissão de um OTC deve custar menos de um
+    milissegundo na parte criptográfica.
+    \item \textbf{Segurança:} a imutabilidade deve valer no banco, sem depender da
+    aplicação; a cadeia de hash deve ser verificável de forma independente.
+    \item \textbf{Extensibilidade:} a custódia da chave da AC deve ser abstraída
+    para permitir troca por HSM sem mudar o emissor.
+    \item \textbf{Reprodutibilidade:} todo o sistema deve subir em qualquer máquina
+    apenas com Docker, sem instalação manual de dependências.
+\end{itemize}
+
+% ==============================================================
+% SEÇÃO 5 — AMEAÇAS, RISCOS E CONTROLES
+% ==============================================================
+\section{Ameaças, Riscos e Controles}
+\label{sec:threat-model}
+
+A análise considera adversários internos (operador ou administrador com acesso ao
+banco) e externos, além de riscos próprios do componente de IA.
+
+\subsection{Principais Ameaças Identificadas}
+\begin{itemize}
+    \item \textbf{Adulteração de registro:} um administrador com acesso ao banco
+    tenta alterar ou apagar um ato já gravado.
+    \item \textbf{Falsificação de assinatura:} um atacante tenta forjar um OTC ou
+    reutilizar uma chave comprometida.
+    \item \textbf{Ambiguidade de verificação:} um verificador que aceita várias
+    reconstruções do mesmo ato abre espaço para pré-computação de hashes.
+    \item \textbf{Evasão do classificador:} uma averbação de fundo é redigida com
+    a aparência de correção trivial para não ser sinalizada.
+\end{itemize}
+
+\subsection{Riscos Associados ao Projeto}
+\begin{enumerate}
+    \item \textbf{Bypass da camada de aplicação:} se a imutabilidade dependesse só
+    do código, um acesso direto ao banco contornaria a proteção.
+    \item \textbf{Divergência de formatação na cadeia de hash:} qualquer diferença
+    de UUID, \emph{timestamp} ou \emph{encoding} entre banco e verificador quebra a
+    auditoria independente.
+    \item \textbf{Generalização do classificador:} treinado em dados sintéticos, o
+    modelo pode não manter o desempenho em averbações reais.
+\end{enumerate}
+
+\subsection{Controles e Medidas de Mitigação}
+\begin{itemize}
+    \item{} Gatilhos PostgreSQL bloqueiam \texttt{UPDATE} e \texttt{DELETE} em
+    todas as tabelas críticas --- a barreira está no banco, não na aplicação.
+    \item{} Descarte da chave privada após cada assinatura e vínculo único
+    documento--certificado, conforme o modelo OTC.
+    \item{} Fórmula da cadeia de hash fixada antes da implementação e validada por
+    cross-check PostgreSQL $\leftrightarrow$ Java em teste de integração.
+    \item{} \emph{Feature} de distância de edição e revisão humana obrigatória para
+    a classe suspeita, mantendo o classificador como triagem, não decisão final.
+\end{itemize}
+
+% ==============================================================
+% SEÇÃO 6 — METODOLOGIA DE DESENVOLVIMENTO DA PoC
+% ==============================================================
+\section{Metodologia de Desenvolvimento da PoC}
+\label{sec:metodologia}
+
+O desenvolvimento foi incremental, em módulos independentes que depois se
+integraram. Cada módulo tem testes ou medições próprias antes da composição.
+
+\subsection{Fases de Implementação}
+\begin{enumerate}
+    \item \textbf{Emissor de OTCs (ac-otc)} --- AC raiz Ed25519 autoassinada,
+    extensão ASN.1 \texttt{OneTimeCertificateHash}, emissão X.509 com Bouncy Castle
+    e abstração \texttt{KeyProvider} para custódia da chave.
+    \item \textbf{Banco imutável (ref-core)} --- modelo de dados, seis migrations
+    Flyway, gatilhos de imutabilidade e cadeia de hash, testes de integração com
+    Testcontainers.
+    \item \textbf{Integração ato $\rightarrow$ OTC} --- \texttt{AtoSubmissionService}:
+    serialização canônica, hash, emissão, verificação e gravação com trilha.
+    \item \textbf{Classificador de IA} --- dataset sintético, pipeline TF-IDF +
+    Random Forest, \emph{feature} de distância de edição e três iterações de modelo.
+    \item \textbf{Benchmark e demonstração} --- medição em três cenários e
+    orquestração em Docker Compose com a demo integrada.
+\end{enumerate}
+
+\subsection{Pipelines / Módulos Desenvolvidos}
+\begin{itemize}
+    \item \textbf{ac-otc:} biblioteca Java de emissão de OTCs. Recebe chave pública,
+    DN e hash do documento; devolve o certificado X.509 assinado pela AC.
+    \item \textbf{ref-core:} aplicação Spring Boot com o banco imutável e o serviço
+    de submissão de atos, que consome o ac-otc como biblioteca.
+    \item \textbf{Classificador:} pipeline Python que treina e avalia o modelo, e
+    serviço FastAPI que expõe a classificação como \texttt{POST /classificar}.
+    \item \textbf{benchmark:} programa Java de medição (P1, P2, P3, P3-DB) e o
+    orquestrador da demo integrada.
+\end{itemize}
+
+\subsection{Ferramentas e Tecnologias Utilizadas}
+\begin{itemize}
+    \item \textbf{Java 21 + Bouncy Castle 1.78.1:} emissão X.509 e operações
+    criptográficas, com suporte nativo a Ed25519.
+    \item \textbf{Spring Boot 3.3.5 + PostgreSQL 16 + Flyway:} aplicação, banco
+    imutável e versionamento de schema.
+    \item \textbf{scikit-learn:} TF-IDF e Random Forest para o classificador.
+    \item \textbf{SoftHSM2 (PKCS\#11):} HSM simulado para medir o overhead de
+    custódia em hardware~\cite{pkcs11}.
+    \item \textbf{Docker Compose:} reprodutibilidade e orquestração da demo.
+\end{itemize}
+
+\subsection{Critérios de Aceitação da PoC}
+\begin{enumerate}
+    \item{} Cada ato gera um OTC válido, verificável contra a chave pública da AC.
+    \item{} Tentativas de \texttt{UPDATE}/\texttt{DELETE} em tabelas críticas falham.
+    \item{} O hash do gatilho PostgreSQL coincide com o hash recalculado em Java.
+    \item{} O classificador atinge recall de 100\% na classe suspeita no conjunto
+    de teste.
+\end{enumerate}
+
+% ==============================================================
+% SEÇÃO 7 — AVALIAÇÃO EXPERIMENTAL
+% ==============================================================
+\section{Avaliação Experimental}
+\label{sec:avaliacao}
+
+A avaliação tem três experimentos, alinhados aos objetivos da
+Seção~\ref{sec:objetivos}: o benchmark criptográfico em memória e via HSM, o
+fluxo de ponta a ponta com banco, e a evolução do classificador. Os números
+vêm dos arquivos de resultados gerados pela PoC; o benchmark criptográfico usou
+1000 iterações medidas com \texttt{System.nanoTime()}, após 200 iterações de
+aquecimento descartadas, com 256 bytes fixos como dado a assinar.
+
+\subsection{Experimento 1 --- Benchmark Criptográfico (P1 e P2)}
+
+O cenário P1 mede KEYGEN, SIGN e VERIFY em memória pura, para quatro algoritmos.
+O cenário P2 repete KEYGEN e SIGN com a chave custodiada pelo SoftHSM2 via
+PKCS\#11 e compara com o tempo em memória.
+
+\begin{table}[H]
+    \centering
+    \caption{P1 --- operações em memória pura. Tempos em microssegundos ($\mu$s).}
+    \begin{tabular}{llrrrr}
+        \toprule
+        \textbf{Algoritmo} & \textbf{Op.} & \textbf{Média} & \textbf{p50} & \textbf{p95} & \textbf{p99} \\
+        \midrule
+        Ed25519    & KEYGEN & 34,8      & 29,5     & 67,7      & 90,4 \\
+        Ed25519    & SIGN   & 55,6      & 47,1     & 68,9      & 97,1 \\
+        Ed25519    & VERIFY & 80,4      & 86,6     & 119,6     & 141,0 \\
+        ECDSA-P256 & KEYGEN & 96,5      & 85,5     & 156,4     & 215,5 \\
+        ECDSA-P256 & SIGN   & 66,1      & 63,8     & 79,3      & 97,5 \\
+        ECDSA-P256 & VERIFY & 97,7      & 93,9     & 151,4     & 229,5 \\
+        RSA-2048   & KEYGEN & 113.963,7 & 98.929,5 & 238.999,2 & 321.970,8 \\
+        RSA-2048   & SIGN   & 801,1     & 788,6    & 828,5     & 883,7 \\
+        RSA-2048   & VERIFY & 29,1      & 28,9     & 30,8      & 39,4 \\
+        RSA-3072   & KEYGEN & 403.925,3 & 345.907,3& 874.888,3 & 1.252.593,8 \\
+        RSA-3072   & SIGN   & 2.509,6   & 2.433,6  & 2.804,9   & 4.391,1 \\
+        RSA-3072   & VERIFY & 58,6      & 57,1     & 62,0      & 77,6 \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:p1}
+\end{table}
+
+O resultado dominante é o custo de KEYGEN. A geração de chave Ed25519 custa em
+média 34,8\,$\mu$s; a do RSA-3072 custa 403.925,3\,$\mu$s (cerca de 404\,ms) ---
+uma diferença de cerca de quatro ordens de grandeza. Como a emissão de um OTC
+gera uma chave por ato, esse número decide a viabilidade: com RSA-3072, um único
+ato gastaria quase meio segundo só em geração de chave; com Ed25519, o custo é
+imperceptível. O ECDSA-P256 tem desempenho próximo ao Ed25519, mas a assinatura
+Ed25519 é determinística, o que evita a dependência de aleatoriedade de qualidade
+na hora de assinar. A Figura~\ref{fig:p1} mostra os tempos em escala logarítmica.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{../benchmark/resultados/p1_operacoes_memoria.png}
+    \caption{P1 --- tempo médio por operação e algoritmo (escala logarítmica).}
+    \label{fig:p1}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{P2 --- custódia via SoftHSM2 (PKCS\#11) vs.\ memória. Tempos em $\mu$s.}
+    \begin{tabular}{llrrr}
+        \toprule
+        \textbf{Algoritmo} & \textbf{Op.} & \textbf{Memória} & \textbf{HSM} & \textbf{Overhead} \\
+        \midrule
+        ECDSA-P256 & KEYGEN & 96,5      & 141,9     & $+47\%$ \\
+        ECDSA-P256 & SIGN   & 66,1      & 45,7      & $-31\%$ \\
+        RSA-2048   & KEYGEN & 113.963,7 & 138.306,7 & $+21\%$ \\
+        RSA-2048   & SIGN   & 801,1     & 718,8     & $-10\%$ \\
+        Ed25519    & KEYGEN & N/A       & N/A       & N/A \\
+        Ed25519    & SIGN   & N/A       & N/A       & N/A \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:p2}
+\end{table}
+
+Dois pontos do P2 merecem nota. Primeiro, o Ed25519 aparece como N/A: o SoftHSM2
+desta versão não expõe o algoritmo via PKCS\#11 (\texttt{no such algorithm}), e o
+benchmark captura a exceção sem interromper as demais medidas. Segundo, o overhead
+de assinatura é negativo (mais rápido no HSM). Isso não é erro de medição: o
+SoftHSM2 é um HSM \emph{simulado em software}, sem o custo real de hardware nem de
+transporte; o sinal negativo reflete otimizações internas da biblioteca nativa, e
+não deve ser lido como ganho esperado em um HSM físico. A
+Figura~\ref{fig:p2} ilustra a comparação.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{../benchmark/resultados/p2_overhead_hsm.png}
+    \caption{P2 --- memória vs.\ SoftHSM2 (escala logarítmica).}
+    \label{fig:p2}
+\end{figure}
+
+\subsection{Experimento 2 --- Fluxo de Emissão de Ponta a Ponta (P3 e P3-DB)}
+
+O cenário P3 mede o fluxo criptográfico completo de emissão de um OTC ---
+serialização canônica, SHA-256, geração de chave, emissão e verificação ---
+em duas estratégias: OTC-D (gera a chave na hora) e OTC-B (consome de um lote
+pré-gerado). O cenário P3-DB executa o mesmo fluxo, agora com persistência real
+em PostgreSQL e a trilha de auditoria gravada pelo gatilho.
+
+\begin{table}[H]
+    \centering
+    \caption{P3 (cripto pura) e P3-DB (com persistência). Tempos em milissegundos.}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Estratégia} & \textbf{Média} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{Atos/s} \\
+        \midrule
+        OTC-D (cripto)     & 0,418 & 0,376 & 0,585 & 0,979 & 2.395 \\
+        OTC-B (cripto)     & 0,562 & 0,522 & 0,642 & 0,868 & 1.779 \\
+        OTC-D (com banco)  & 3,251 & 3,201 & 4,214 & 4,643 & 308 \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:p3}
+\end{table}
+
+Na parte criptográfica, as duas estratégias ficam abaixo de 0,6\,ms por ato. Com
+Ed25519, a pré-geração (OTC-B) não traz ganho mensurável --- nesta execução veio
+até um pouco mais lenta, dentro do ruído de medição --- porque a geração de chave
+já é barata. A vantagem da OTC-B aparece quando o KEYGEN é caro, como no RSA, onde
+ela separa o viável do inviável. Com persistência, o tempo sobe para 3,251\,ms em
+média (cerca de 308 atos por segundo): a gravação no banco e o gatilho de hash
+dominam a latência, não a criptografia. Mesmo assim, 308 atos por segundo em uma
+única \emph{thread} cobre com folga o volume de uma serventia. As
+Figuras~\ref{fig:p3} e~\ref{fig:p3db} mostram a comparação.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../benchmark/resultados/p3_end_to_end.png}
+        \caption{P3 --- cripto pura (OTC-D vs.\ OTC-B).}
+        \label{fig:p3}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../benchmark/resultados/p3_db_end_to_end.png}
+        \caption{P3-DB --- cripto pura vs.\ com persistência.}
+        \label{fig:p3db}
+    \end{subfigure}
+    \caption{Fluxo de emissão de ponta a ponta.}
+\end{figure}
+
+\subsection{Experimento 3 --- Classificador de Risco de Averbações}
+
+O classificador separa averbações em quatro classes: \texttt{trivial},
+\texttt{procedural}, \texttt{substantiva\_legitima} e \texttt{suspeita}. O
+conjunto de dados é sintético, com cerca de 820 exemplos em português, dividido em
+treino (70\%), validação (15\%) e teste (15\%) de forma estratificada. O conjunto
+de teste, com 123 exemplos, foi retido e não mudou entre as versões do modelo.
+
+O modelo evoluiu em três iterações. A versão v1 usa TF-IDF puro com Random Forest.
+A v2 adiciona a \emph{feature} de distância de edição e exemplos de fronteira (50
+triviais e 50 suspeitos com estrutura ``de X para Y''). A v3 acrescenta 30
+exemplos suspeitos com nomes radicalmente diferentes (``Muda de Beatriz para
+Osvaldo''), todos somados apenas ao treino.
+
+\begin{table}[H]
+    \centering
+    \caption{Evolução do classificador no conjunto de teste (123 exemplos).}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Versão} & \textbf{Acurácia} & \textbf{F1 macro} & \textbf{Recall suspeita} \\
+        \midrule
+        v1 (TF-IDF puro)          & 0,9837 & 0,9821 & 1,0000 \\
+        v2 (+ dist.\ de edição)   & 0,9756 & 0,9738 & 1,0000 \\
+        v3 (+ exemplos de fronteira) & \textbf{0,9919} & \textbf{0,9917} & \textbf{1,0000} \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:ia-evolucao}
+\end{table}
+
+A v2 teve queda no agregado (de 0,9837 para 0,9756) porque os exemplos de
+fronteira deslocaram a distribuição de treino para casos mais difíceis; o ganho
+real apareceu nos casos de fronteira, não na média. A v3 recuperou e superou o
+ponto de partida, chegando a 99,19\% de acurácia e 0,9917 de F1 macro. O recall da
+classe suspeita ficou em 100\% nas três versões --- nenhuma averbação suspeita do
+teste foi liberada como segura. A Tabela~\ref{tab:ia-v3} detalha a v3 por classe.
+
+\begin{table}[H]
+    \centering
+    \caption{Classificador v3 --- relatório por classe (conjunto de teste).}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Classe} & \textbf{Precisão} & \textbf{Recall} & \textbf{F1} & \textbf{Suporte} \\
+        \midrule
+        procedural            & 1,0000 & 0,9667 & 0,9831 & 30 \\
+        substantiva\_legitima & 0,9677 & 1,0000 & 0,9836 & 30 \\
+        suspeita              & 1,0000 & 1,0000 & 1,0000 & 18 \\
+        trivial               & 1,0000 & 1,0000 & 1,0000 & 45 \\
+        \midrule
+        \textbf{média macro}  & 0,9919 & 0,9917 & 0,9917 & 123 \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:ia-v3}
+\end{table}
+
+Os poucos erros restantes estão nas fronteiras semânticas, não nas triviais. A
+confusão remanescente é entre \texttt{substantiva\_legitima} e \texttt{procedural}
+--- duas classes que compartilham vocabulário processual (número de processo,
+ofício, vara) e diferem no fato de a primeira alterar o conteúdo do assento e a
+segunda apenas registrar uma comunicação. A Figura~\ref{fig:ia} mostra a matriz de
+confusão e os termos mais discriminativos por classe.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figuras-ia/confusion_matrix_v3.png}
+        \caption{Matriz de confusão (v3).}
+        \label{fig:ia-cm}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figuras-ia/top_features_por_classe_v3.png}
+        \caption{Top 20 termos por classe (v3).}
+        \label{fig:ia-feat}
+    \end{subfigure}
+    \caption{Classificador v3 --- conjunto de teste.}
+    \label{fig:ia}
+\end{figure}
+
+% ==============================================================
+% SEÇÃO 8 — DISCUSSÃO
+% ==============================================================
+\section{Discussão}
+\label{sec:discussao}
+
+Os três experimentos respondem às perguntas da introdução. A emissão por operação
+é praticável com Ed25519; a imutabilidade e a auditoria valem no banco; e o
+classificador separa o trivial do suspeito com recall total na classe crítica.
+Esta seção interpreta esses resultados e expõe os limites.
+
+\subsection{Alcance dos Objetivos}
+Os três objetivos foram atingidos. O benchmark confirmou a escolha do Ed25519 com
+números próprios: a geração de chave é cerca de quatro ordens de grandeza mais
+barata que a do RSA-3072, e o fluxo criptográfico de um ato custa menos de
+0,6\,ms. A equivalência da cadeia de hash entre PostgreSQL e Java é verificada em
+teste de integração. O classificador chegou a 99,19\% de acurácia com recall de
+100\% na classe suspeita. O que ficou aquém foi deliberado e está no escopo
+excluído: TLS, autenticação e persistência do documento canônico.
+
+\subsection{Limitações Identificadas}
+
+\subsubsection{Limitações Técnicas}
+O classificador foi treinado e avaliado em dados sintéticos. O desempenho alto não
+se transfere automaticamente para averbações reais, que têm ruído, abreviações e
+variação regional que o dataset não captura. O benchmark de ponta a ponta rodou em
+uma única \emph{thread}, contra um PostgreSQL local em container, sem rede real nem
+concorrência; os números absolutos mudam sob carga, embora a conclusão qualitativa
+(a persistência domina a latência, não a criptografia) deva se manter.
+
+\subsubsection{Limitações de Segurança}
+A questão do \textbf{documento canônico}, levantada pelo tutor, é a limitação de
+segurança mais relevante. A PoC calcula o hash sobre uma serialização canônica do
+ato (JSON ordenado por chave), mas não persiste o \emph{blob} exato que foi
+hasheado. Um verificador que, para lidar com a evolução do schema, aceite mais de
+uma reconstrução do ato passa a aceitar mais de uma pré-imagem válida para o mesmo
+vínculo. Isso abre espaço para um ataque por pré-computação: um adversário poderia
+buscar reconstruções alternativas --- por exemplo, subconjuntos de campos --- que
+produzam um hash conveniente. Fixar e persistir o documento canônico exato, com
+uma única regra de serialização versionada, é o controle que fecha essa brecha, e
+ficou como trabalho futuro por limite de escopo. O TLS interno também foi
+omitido: como ac-otc roda como biblioteca dentro do ref-core, os componentes
+compartilham processo; o TLS passa a fazer sentido ao separá-los em
+microsserviços.
+
+\subsection{Comparação com o Estado da Arte}
+O artigo de Mayr et al.~\cite{mayr2024otc} mede a geração de chave RSA-3072 em
+cerca de 122\,ms e a Ed25519 em cerca de 35\,$\mu$s. A medição desta PoC confirma
+a ordem de grandeza do Ed25519 (34,8\,$\mu$s) e mostra um RSA-3072 ainda mais caro
+no hardware e na stack usados (cerca de 404\,ms). A diferença no RSA reflete
+ambiente e implementação distintos; o que importa para a decisão de arquitetura
+--- a vantagem de várias ordens de grandeza do Ed25519 --- se mantém. A PoC vai
+além do artigo ao medir o fluxo com persistência e ao acoplar a triagem por IA,
+que não faz parte do modelo OTC original.
+
+\subsection{Trade-offs Segurança vs. Usabilidade}
+A imutabilidade no banco é uma escolha de segurança que custa flexibilidade
+operacional: correções legítimas exigem novos registros (averbações), nunca
+edição. O modelo OTC troca o custo de revogação pelo de geração de chave, e o
+Ed25519 torna esse custo desprezível sem perder segurança. O classificador
+favorece a usabilidade ao filtrar o trivial, mas a decisão final permanece humana
+para não trocar conveniência por risco de liberar uma fraude.
+
+\subsection{Implicações Práticas}
+
+\subsubsection{Para Usuários e Stakeholders}
+Para a serventia, o OTC dispensa tokens físicos e a gestão de revogação. A trilha
+de hash dá ao cidadão e ao fiscal uma forma de verificar a integridade de um ato
+sem confiar no operador. O classificador reduz a carga de revisão ao destacar só
+as averbações de risco.
+
+\subsubsection{Para Políticas Públicas}
+O vínculo criptográfico documento--certificado dá rastreabilidade por operação de
+forma nativa, o que conversa com o requisito do Provimento n.º
+213/2026~\cite{cnj2026prov213}. A abordagem mostra que é possível obter um
+\emph{ledger} imutável sem blockchain, com infraestrutura conhecida (PostgreSQL e
+X.509), o que reduz o custo de adoção pelo poder público.
+
+% ==============================================================
+% SEÇÃO 9 — CONCLUSÕES E PRÓXIMOS PASSOS
+% ==============================================================
+\section{Conclusões e Próximos Passos}
+\label{sec:conclusoes}
+
+A PoC mostra, com código executável e medições próprias, que OTCs, um banco
+imutável com cadeia de hash e um classificador de risco formam um conjunto
+coerente para o registro civil eletrônico federado.
+
+\subsection{Síntese das Evidências}
+\begin{itemize}
+    \item{} A geração de chave Ed25519 (34,8\,$\mu$s) é cerca de quatro ordens de
+    grandeza mais barata que a do RSA-3072 (cerca de 404\,ms), o que torna a
+    emissão por operação praticável.
+    \item{} O fluxo criptográfico de um ato custa menos de 0,6\,ms; com
+    persistência, cerca de 3,25\,ms (308 atos/s), dominado pelo banco.
+    \item{} A imutabilidade vale no banco, via gatilhos, e a cadeia de hash é
+    verificável de forma independente em Java e em SQL.
+    \item{} O classificador v3 atinge 99,19\% de acurácia e recall de 100\% na
+    classe suspeita no conjunto de teste.
+\end{itemize}
+
+\subsection{Contribuições}
+\begin{enumerate}
+    \item{} Uma implementação integrada e reprodutível de OTCs, banco imutável e
+    triagem por IA, acionável por um único comando.
+    \item{} Um benchmark próprio que mede o custo da emissão por operação em
+    memória, via HSM simulado e com persistência real.
+    \item{} Uma \emph{feature} de distância de edição que melhora a separação entre
+    correções triviais e alterações suspeitas com estrutura textual idêntica.
+\end{enumerate}
+
+\subsection{Trabalhos Futuros}
+
+\subsubsection{Curto Prazo (3--6 meses)}
+\begin{itemize}
+    \item{} Fixar e persistir o documento canônico exato, com regra de
+    serialização versionada, fechando a brecha de pré-computação.
+    \item{} Treinar o classificador com um corpus real de averbações rotulado por
+    especialistas em direito registral.
+\end{itemize}
+
+\subsubsection{Médio Prazo (6--12 meses)}
+\begin{itemize}
+    \item{} Separar ac-otc e ref-core em microsserviços, com TLS e autenticação
+    entre eles.
+    \item{} Integrar a custódia da chave da AC a um HSM físico (Kryptus) via a
+    abstração \texttt{KeyProvider} já existente.
+\end{itemize}
+
+\subsubsection{Longo Prazo (1--2 anos)}
+\begin{itemize}
+    \item{} Federar múltiplas serventias com cadeias de hash independentes e
+    reconciliação entre nós.
+    \item{} Avaliar modelos de linguagem em português para a triagem, comparando
+    custo, explicabilidade e robustez a evasão com o pipeline atual.
+\end{itemize}
+
+\subsection{Recomendações}
+Quem for expandir este trabalho deve tratar a persistência do documento canônico
+como prioridade de segurança, antes de qualquer ganho de desempenho. O Ed25519
+deve ser o padrão de assinatura. E o classificador deve ser mantido como camada de
+triagem com revisão humana obrigatória na classe suspeita, nunca como autoridade
+final de decisão.
+
+% ==============================================================
+% SEÇÃO 10 — CHECKLIST DE CONFORMIDADE
+% ==============================================================
+\section{Checklist de Conformidade (LGPD / Ética / Segurança)}
+\label{sec:checklist}
+
+O objetivo aqui é mapear pontos fortes e riscos reais, não declarar conformidade
+total. A PoC trata dados pessoais do registro civil e tem lacunas conhecidas.
+
+\subsection{Lei Geral de Proteção de Dados (LGPD)}
+\begin{itemize}
+    \item \textbf{Minimização de dados (Art. 6º, III)} \\
+    Atendimento: parcial --- o classificador usa só o texto da averbação, sem
+    atributos pessoais extras. \\
+    Lacuna: o banco armazena nome, CPF, data de nascimento e filiação sem
+    anonimização nem pseudonimização.
+
+    \item \textbf{Finalidade específica (Art. 6º, I)} \\
+    Atendimento: sim --- o tratamento serve à finalidade legal do registro civil. \\
+    Lacuna: a PoC não tem política formal de retenção nem de uso secundário dos
+    metadados.
+
+    \item \textbf{Transparência (Art. 6º, VI)} \\
+    Atendimento: parcial --- o classificador devolve a classe, as probabilidades e
+    os termos que mais pesaram, o que explica cada decisão. \\
+    Lacuna: não há canal de informação ao titular sobre o tratamento.
+
+    \item \textbf{Segurança (Art. 46)} \\
+    Atendimento: parcial --- imutabilidade no banco, cadeia de hash de auditoria e
+    vínculo criptográfico por ato. \\
+    Lacuna: sem criptografia em repouso, sem TLS entre componentes e sem
+    autenticação forte nesta PoC.
+
+    \item \textbf{Não discriminação (Art. 6º, IX)} \\
+    Atendimento: sim --- o classificador opera sobre o texto da averbação e não usa
+    origem, raça ou grupo. \\
+    Lacuna: dados sintéticos podem esconder vieses que só apareceriam em corpus
+    real.
+\end{itemize}
+
+\subsection{Segurança da Informação}
+\begin{itemize}
+    \item \textbf{Acesso e Controle} \\
+    Atendimento: parcial --- a imutabilidade impede alteração mesmo com acesso ao
+    banco. \\
+    Lacuna: não há autenticação nem autorização por papel implementadas.
+
+    \item \textbf{Integridade e Reprodutibilidade} \\
+    Atendimento: sim --- cadeia de hash com cross-check independente e ambiente
+    todo containerizado, reprodutível com um comando. \\
+    Lacuna: o documento canônico exato não é persistido (ver
+    Seção~\ref{sec:discussao}).
+
+    \item \textbf{Proteções Técnicas} \\
+    Atendimento: parcial --- gatilhos de imutabilidade, OTC por ato, descarte de
+    chave. \\
+    Lacuna: sem segregação de rede, sem gestão de segredos e sem HSM físico.
+\end{itemize}
+
+\subsection{Ética e IA Responsável}
+\begin{itemize}
+    \item \textbf{Transparência Experimental} \\
+    Atendimento: sim --- dados, código e resultados são versionados e
+    reprodutíveis; as versões do modelo e suas métricas estão registradas. \\
+    Lacuna: o dataset é sintético, o que limita a validade externa.
+
+    \item \textbf{Responsabilidade} \\
+    Atendimento: sim --- o classificador é triagem; a decisão final é humana. \\
+    Lacuna: não há registro formal de quem revisa e decide sobre uma sinalização.
+
+    \item \textbf{Impacto Social} \\
+    Atendimento: parcial --- a triagem reduz carga e a auditoria aumenta a
+    confiança no registro. \\
+    Lacuna: falso negativo do classificador poderia deixar passar uma fraude; por
+    isso a revisão humana na classe suspeita é obrigatória.
+\end{itemize}
+
+\subsection{Ações Necessárias para Maturidade em Produção}
+\begin{itemize}
+    \item{} Persistir o documento canônico exato e versionar a regra de
+    serialização.
+    \item{} Adicionar TLS, autenticação por papel e criptografia em repouso.
+    \item{} Retreinar o classificador com corpus real e auditar viés por região e
+    tipo de ato.
+    \item{} Integrar HSM físico para a custódia da chave da AC.
+\end{itemize}
+
+% ==============================================================
+% AGRADECIMENTOS
+% ==============================================================
+\section*{Agradecimentos}
+À orientação de Gustavo Zambonin (LabREC/UFSC), cujas questões --- em especial a do
+documento canônico --- guiaram parte da análise de segurança deste trabalho.
+
+% ==============================================================
+% BIBLIOGRAFIA
+% ==============================================================
+\nocite{*}
+\printbibliography
+
+% ==============================================================
+% APÊNDICES
+% ==============================================================
+\appendix
+
+% --------------------------------------------------------------
+\section{Detalhes de Implementação}
+\label{app:implementacao}
+
+O projeto é um repositório Maven multi-módulo em Java 21, com um componente Python
+para o classificador e orquestração em Docker Compose. O ac-otc é uma biblioteca
+de emissão de OTCs; o ref-core é a aplicação Spring Boot com o banco imutável e o
+serviço de submissão, que consome o ac-otc; o benchmark mede o desempenho e
+hospeda a demo integrada; o demo-ia é o serviço HTTP do classificador.
+
+\subsection{Estrutura de Diretórios}
+\begin{verbatim}
+poc-otc-ref/                  (pom pai multi-modulo)
+|-- ac-otc/                   emissor de OTCs (X.509 + Bouncy Castle)
+|   `-- .../asn1, ca, issuer, spi
+|-- ref-core/                 banco imutavel + submissao de atos (Spring Boot)
+|   |-- .../application        AtoSubmissionService, DadosDoAto
+|   |-- .../domain/model       entidades JPA
+|   |-- .../domain/repository  Spring Data
+|   `-- resources/db/migration V001..V006 (Flyway)
+|-- benchmark/                BenchmarkRunner, P3DatabaseBenchmark, DemoIntegrada
+|   `-- resultados/           benchmark_results.json + graficos
+|-- demo-ia/                  servico FastAPI + modelo v3 (snapshot)
+|-- docker/                   Dockerfile e entrypoint da imagem app
+|-- docker-compose.yml        postgres + ia + app + graficos
+|-- Makefile                  make demo / make benchmark
+`-- DOCKER.md                 guia de execucao
+
+ia/                           pipeline de treino do classificador (Python)
+`-- resultados/               classification_report_v*.txt + graficos
+\end{verbatim}
+
+O banco usa seis migrations Flyway: V001 cria \texttt{serventias} e
+\texttt{pessoas}; V002 cria \texttt{atos\_registrais}, \texttt{participantes\_atos}
+e \texttt{averbacoes}; V003 cria \texttt{trilha\_auditoria} e os gatilhos de
+imutabilidade; V004 cria o gatilho de cadeia de hash (extensão \texttt{pgcrypto});
+V005 cria \texttt{nin\_blocos}; V006 adiciona as colunas de OTC em
+\texttt{atos\_registrais}. A cadeia de hash segue a fórmula
+
+\begin{verbatim}
+hash_atual = SHA256(hash_anterior | operacao | operador_cpf
+                    | id_serventia | timestamp_utc)
+\end{verbatim}
+
+\noindent com separador \texttt{|}, \emph{timestamp} UTC com 3 dígitos de
+milissegundo, UUID canônico em minúsculas e \emph{genesis} igual a 64 zeros. A
+cadeia é independente por serventia, e o teste \texttt{HashChainIT} compara o valor
+do gatilho com o cálculo em Java.
+
+\subsection{Comandos para Reprodução}
+
+\subsubsection*{1) Pré-requisito}
+\begin{verbatim}
+# apenas Docker e Git sao necessarios na maquina
+git clone https://github.com/beatriz-repette/ref.git
+cd ref/poc-otc-ref
+\end{verbatim}
+
+\subsubsection*{2) Demonstração integrada}
+\begin{verbatim}
+make demo
+# averbacao -> aval da IA -> submissao do ato -> OTC -> trilha
+# texto proprio:
+make demo TEXTO="Altera de Carlos para Beatriz."
+\end{verbatim}
+
+\subsubsection*{3) Benchmark completo}
+\begin{verbatim}
+make benchmark
+# roda P1/P2/P3 + P3-DB e gera os graficos em benchmark/resultados/
+\end{verbatim}
+
+% --------------------------------------------------------------
+\section{Exemplos Adicionais de Resultados}
+\label{app:exemplos}
+
+A demonstração integrada cobre dois cenários opostos. No primeiro, uma correção
+trivial é liberada; no segundo, uma alteração suspeita é sinalizada. A saída
+(resumida) ilustra o aval da IA antes do registro.
+
+\begin{verbatim}
+Averbacao: "Retifica-se o prenome de Joao para Joao, ... erro material."
+  Classe de risco : TRIVIAL  (confianca 0.87)
+  Veredito        : BAIXO RISCO - liberacao automatica
+  Ato registrado  : 019f0bc5-...   OTC serial: a5cedf1651cc851b
+
+Averbacao: "Altera de Carlos para Beatriz."
+  Classe de risco : SUSPEITA  (confianca 0.9667)
+  Veredito        : SUSPEITA - sinalizar para revisao humana
+\end{verbatim}
+
+A Figura~\ref{fig:scores} mostra a distribuição de confiança do classificador v3
+por classe real no conjunto de teste.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{figuras-ia/scores_confianca_v3.png}
+    \caption{Distribuição de confiança por classe real (classificador v3).}
+    \label{fig:scores}
+\end{figure}
+
+% --------------------------------------------------------------
+\section{Código-fonte}
+\label{app:codigo}
+
+\url{https://github.com/beatriz-repette/ref}
+
+\end{document}

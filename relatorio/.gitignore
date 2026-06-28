@@ -1,0 +1,9 @@
+# Intermediários do LaTeX (o PDF final é versionado)
+*.aux
+*.bcf
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.run.xml
