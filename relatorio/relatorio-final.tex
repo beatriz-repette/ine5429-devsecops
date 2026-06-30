@@ -743,15 +743,22 @@ concorrência; os números absolutos mudam sob carga, embora a conclusão qualit
 
 \subsubsection{Limitações de Segurança}
 A questão do \textbf{documento canônico}, levantada pelo tutor, é a limitação de
-segurança mais relevante. A PoC calcula o hash sobre uma serialização canônica do
-ato (JSON ordenado por chave), mas não persiste o \emph{blob} exato que foi
-hasheado. Um verificador que, para lidar com a evolução do schema, aceite mais de
-uma reconstrução do ato passa a aceitar mais de uma pré-imagem válida para o mesmo
-vínculo. Isso abre espaço para um ataque por pré-computação: um adversário poderia
-buscar reconstruções alternativas --- por exemplo, subconjuntos de campos --- que
-produzam um hash conveniente. Fixar e persistir o documento canônico exato, com
-uma única regra de serialização versionada, é o controle que fecha essa brecha, e
-ficou como trabalho futuro por limite de escopo. O TLS interno também foi
+segurança mais relevante e tem duas faces. A primeira é que a PoC calcula o hash
+sobre uma serialização canônica do ato (JSON ordenado por chave), mas não persiste
+o \emph{blob} exato que foi hasheado. Um verificador que aceite mais de uma
+reconstrução do ato passa a aceitar mais de uma pré-imagem válida para o mesmo
+vínculo, o que abre espaço para pré-computação de hashes convenientes. A segunda,
+mais fundamental, é que o JSON canônico contém apenas os metadados estruturais do
+ato --- livro, folha, termo, tipo, operador, serventia e data --- mas não o
+\textbf{conteúdo}: nomes, CPFs e demais dados dos participantes que ficam na tabela
+\texttt{participantes\_atos}. O hash embutido no certificado é portanto uma
+impressão digital da posição do ato no registro, não do seu conteúdo. Em produção,
+o documento canônico deveria incluir todos os participantes (REGISTRADO, mãe, pai,
+cônjuges, testemunhas, conforme o tipo de ato), ser serializado de forma
+determinística e persistido junto ao ato para que qualquer verificador externo
+consiga reproduzir o hash anos depois. Ambas as lacunas ficaram fora do escopo
+desta PoC por implicarem a definição formal do modelo de participantes para cada
+tipo de ato, ampliando substancialmente o escopo de implementação. O TLS interno também foi
 omitido: como ac-otc roda como biblioteca dentro do ref-core, os componentes
 compartilham processo; o TLS passa a fazer sentido ao separá-los em
 microsserviços.
@@ -826,8 +833,13 @@ coerente para o registro civil eletrônico federado.
 
 \subsubsection{Curto Prazo (3--6 meses)}
 \begin{itemize}
-    \item{} Fixar e persistir o documento canônico exato, com regra de
-    serialização versionada, fechando a brecha de pré-computação.
+    \item{} Incluir os participantes do ato (REGISTRADO, mãe, pai, cônjuges,
+    testemunhas) no JSON canônico, popular a tabela \texttt{participantes\_atos}
+    no fluxo de submissão e persistir o \emph{blob} exato que foi hasheado ---
+    tornando o hash do certificado uma impressão digital do conteúdo completo do
+    ato, não apenas de seus metadados estruturais.
+    \item{} Fixar uma regra de serialização canônica versionada para o documento,
+    fechando a brecha de pré-computação por reconstruções alternativas.
     \item{} Treinar o classificador com um corpus real de averbações rotulado por
     especialistas em direito registral.
 \end{itemize}

@@ -28,8 +28,13 @@ O sistema tem três partes que se integram em um fluxo único:
    texto livre (trivial, procedural, substantiva legítima, suspeita), que dá o
    "aval" de risco antes do registro. Atua como camada complementar ao OTC.
 
-A **demo integrada** encadeia tudo: averbação → aval da IA → submissão do ato →
-OTC emitido → trilha de auditoria.
+A **demo integrada** roda passo a passo com pausas explicativas. Dois fluxos
+possíveis:
+
+- **Com averbação:** IA classifica o texto → ato registrado com OTC → averbação
+  vinculada ao ato → trilha de auditoria.
+- **Sem averbação:** ato registrado com OTC → trilha de auditoria (IA não entra
+  no fluxo, pois a classificação de risco é exclusiva de averbações).
 
 ---
 
@@ -57,14 +62,33 @@ OTC emitido → trilha de auditoria.
 > dentro das imagens.
 
 ```bash
-make demo        # demo integrada: averbação → aval da IA → ato → OTC → trilha
+make demo        # ato de nascimento, sem averbação
 make benchmark   # benchmark criptográfico completo + gráficos
 ```
 
-Demo com um texto próprio:
+A demo aceita três parâmetros opcionais:
+
+| Parâmetro    | Descrição                                              | Padrão        |
+|--------------|--------------------------------------------------------|---------------|
+| `TEXTO`      | Texto da averbação (ativa a classificação por IA)      | _(sem averbação)_ |
+| `TIPO`       | Tipo do ato registral                                  | `NASCIMENTO`  |
+| `INTERATIVO` | Pausa entre passos aguardando ENTER                    | `true`        |
+
+Valores aceitos para `TIPO`: `NASCIMENTO`, `CASAMENTO`, `OBITO`,
+`RECONHECIMENTO_FILIACAO`, `ADOCAO`.
 
 ```bash
-make demo TEXTO="Altera de Carlos para Beatriz."   # classificada como suspeita
+# averbação suspeita num ato de nascimento
+make demo TEXTO="Altera de Carlos para Beatriz."
+
+# averbação trivial num ato de óbito
+make demo TIPO=OBITO TEXTO="Retifica o prenome de João para João, erro material."
+
+# ato de casamento sem averbação (sem IA)
+make demo TIPO=CASAMENTO
+
+# sem pausas (útil para testes ou gravação)
+make demo TEXTO="Altera de Carlos para Beatriz." INTERATIVO=false
 ```
 
 Outros atalhos: `make up` / `make down` (infra), `make graficos`, `make logs`.

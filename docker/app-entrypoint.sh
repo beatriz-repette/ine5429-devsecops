@@ -54,7 +54,9 @@ run_demo() {
         -Dexec.mainClass=br.ufsc.ref.benchmark.DemoIntegrada \
         -Dp3.db.url="$P3_DB_URL" -Dp3.db.user="$P3_DB_USER" -Dp3.db.pass="$P3_DB_PASS" \
         -Dia.url="${IA_URL:-http://ia:8000}" \
-        ${DEMO_TEXTO:+-Ddemo.texto="$DEMO_TEXTO"}
+        ${DEMO_TEXTO:+-Ddemo.texto="$DEMO_TEXTO"} \
+        ${DEMO_TIPO:+-Ddemo.tipo="$DEMO_TIPO"} \
+        ${DEMO_INTERATIVO:+-Ddemo.interativo="$DEMO_INTERATIVO"}
 }
 
 case "${1:-benchmark}" in

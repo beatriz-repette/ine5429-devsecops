@@ -11,8 +11,14 @@
 
 COMPOSE := docker compose
 
-# Texto opcional para a demo: make demo TEXTO="Altera de Carlos para Beatriz."
-TEXTO ?=
+# Parâmetros opcionais da demo:
+#   make demo TEXTO="Altera de Carlos para Beatriz."
+#   make demo TIPO=CASAMENTO
+#   make demo TEXTO="..." TIPO=OBITO
+#   make demo TEXTO="..." INTERATIVO=false
+TEXTO      ?=
+TIPO       ?=
+INTERATIVO ?=
 
 .PHONY: build demo benchmark graficos up down logs clean
 
@@ -22,7 +28,11 @@ build:
 # Sobe a infra (idempotente) e roda a demo integrada.
 demo:
 	$(COMPOSE) up -d postgres ia
-	$(COMPOSE) run --rm $(if $(TEXTO),-e DEMO_TEXTO="$(TEXTO)",) app demo
+	$(COMPOSE) run --rm \
+		$(if $(TEXTO),-e DEMO_TEXTO="$(TEXTO)",) \
+		$(if $(TIPO),-e DEMO_TIPO="$(TIPO)",) \
+		$(if $(INTERATIVO),-e DEMO_INTERATIVO="$(INTERATIVO)",) \
+		app demo
 
 # Benchmark completo (P1/P2/P3 + P3-DB) seguido da geração dos gráficos.
 benchmark:

@@ -5,8 +5,10 @@ import br.ufsc.ref.core.application.AtoComOtc;
 import br.ufsc.ref.core.application.AtoSubmissionService;
 import br.ufsc.ref.core.application.DadosDoAto;
 import br.ufsc.ref.core.domain.model.AtoRegistral;
+import br.ufsc.ref.core.domain.model.Averbacao;
 import br.ufsc.ref.core.domain.model.Serventia;
 import br.ufsc.ref.core.domain.model.TrilhaAuditoria;
+import br.ufsc.ref.core.domain.repository.AverbacaoRepository;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
 import br.ufsc.ref.core.domain.repository.TrilhaAuditoriaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,69 +21,53 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Scanner;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Demo integrada ponta a ponta da PoC OTC-REF:
+ * Demo integrada ponta a ponta da PoC OTC-REF.
  *
- * <ol>
- *   <li>recebe o texto de uma averbação;</li>
- *   <li>consulta a IA (serviço HTTP) para o "aval" de risco;</li>
- *   <li>submete o ato no {@code AtoSubmissionService} (emite o OTC e persiste);</li>
- *   <li>exibe o OTC emitido e o evento gravado na trilha de auditoria.</li>
- * </ol>
+ * <p>Fluxo quando há averbação: IA → ato → OTC → averbação vinculada → trilha.<br>
+ * Fluxo sem averbação:          ato → OTC → trilha.</p>
+ *
+ * <p>Parâmetros de sistema:
+ * <ul>
+ *   <li>{@code demo.tipo}       — tipo do ato registral (padrão: NASCIMENTO)</li>
+ *   <li>{@code demo.texto}      — texto da averbação a classificar (opcional)</li>
+ *   <li>{@code demo.interativo} — aguarda ENTER entre passos (padrão: true)</li>
+ * </ul>
  */
 public final class DemoIntegrada {
 
-    private static final String DEFAULT_TEXTO =
-            "Retifica-se o prenome da registrada de \"Joao\" para \"João\", "
-            + "incluindo-se o acento, por evidente erro material.";
+    private static final Set<String> TIPOS_VALIDOS = Set.of(
+            "NASCIMENTO", "CASAMENTO", "OBITO", "RECONHECIMENTO_FILIACAO", "ADOCAO");
+
+    private static final Scanner STDIN = new Scanner(System.in);
+    private static boolean interativo;
 
     public static void main(String[] args) throws Exception {
-        String iaUrl = System.getProperty("ia.url", "http://ia:8000");
-        String texto = System.getProperty("demo.texto", DEFAULT_TEXTO);
-        String dbUrl = System.getProperty("p3.db.url", "jdbc:postgresql://localhost:5432/ref_poc");
-        String dbUser = System.getProperty("p3.db.user", "ref");
-        String dbPass = System.getProperty("p3.db.pass", "ref");
+        String iaUrl   = System.getProperty("ia.url",          "http://ia:8000");
+        String texto   = System.getProperty("demo.texto",      "");
+        String tipoAto = System.getProperty("demo.tipo",       "NASCIMENTO").toUpperCase();
+        String dbUrl   = System.getProperty("p3.db.url",       "jdbc:postgresql://localhost:5432/ref_poc");
+        String dbUser  = System.getProperty("p3.db.user",      "ref");
+        String dbPass  = System.getProperty("p3.db.pass",      "ref");
+        interativo     = Boolean.parseBoolean(System.getProperty("demo.interativo", "true"));
 
-        linha();
-        System.out.println("  DEMO INTEGRADA — PoC OTC-REF");
-        linha();
-        System.out.println("Averbação a registrar:");
-        System.out.println("  \"" + texto + "\"\n");
-
-        // ── Passo 1: aval da IA ──────────────────────────────────────────────
-        Map<String, Object> veredito = consultarIA(iaUrl, texto);
-        boolean baixoRisco = true;
-        if (veredito == null) {
-            System.out.println("⚠  IA indisponível — prosseguindo sem o aval (modo degradado).\n");
-        } else {
-            String classe = String.valueOf(veredito.get("classe"));
-            Object conf = veredito.get("confianca");
-            baixoRisco = Boolean.TRUE.equals(veredito.get("baixo_risco"));
-            System.out.println("── Aval da IA ───────────────────────────────────────");
-            System.out.println("  Classe de risco : " + classe.toUpperCase()
-                    + "  (confiança " + conf + ")");
-            @SuppressWarnings("unchecked")
-            Map<String, Object> probs = (Map<String, Object>) veredito.get("probabilidades");
-            if (probs != null) {
-                probs.entrySet().stream()
-                        .sorted((a, b) -> Double.compare(
-                                ((Number) b.getValue()).doubleValue(),
-                                ((Number) a.getValue()).doubleValue()))
-                        .forEach(e -> System.out.printf("    %-22s %s%n", e.getKey(), e.getValue()));
-            }
-            System.out.println("  Veredito        : "
-                    + (baixoRisco ? "✓ BAIXO RISCO — liberação automática"
-                                  : "⚠ SUSPEITA — sinalizar para revisão humana"));
-            System.out.println();
+        if (!TIPOS_VALIDOS.contains(tipoAto)) {
+            System.err.println("Tipo de ato inválido: " + tipoAto);
+            System.err.println("Valores aceitos: " + TIPOS_VALIDOS);
+            System.exit(1);
         }
 
-        // ── Passos 2-4: submeter o ato e mostrar OTC + trilha ────────────────
         ConfigurableApplicationContext ctx = new SpringApplicationBuilder(RefCoreApplication.class)
                 .web(WebApplicationType.NONE)
                 .bannerMode(Banner.Mode.OFF)
@@ -93,52 +79,184 @@ public final class DemoIntegrada {
                         "--spring.flyway.enabled=true",
                         "--logging.level.root=WARN"
                 );
-        try {
-            AtoSubmissionService svc = ctx.getBean(AtoSubmissionService.class);
-            ServentiaRepository serventiaRepo = ctx.getBean(ServentiaRepository.class);
-            TrilhaAuditoriaRepository trilhaRepo = ctx.getBean(TrilhaAuditoriaRepository.class);
 
-            Serventia s = new Serventia();
-            s.setCns("123456");
-            s.setNome("Cartório da Demonstração");
-            s.setMunicipio("Florianópolis");
-            s.setUf("SC");
-            serventiaRepo.save(s);
+        try {
+            AtoSubmissionService      svc          = ctx.getBean(AtoSubmissionService.class);
+            ServentiaRepository       serventiaRepo = ctx.getBean(ServentiaRepository.class);
+            TrilhaAuditoriaRepository trilhaRepo    = ctx.getBean(TrilhaAuditoriaRepository.class);
+            AverbacaoRepository       avRepo        = ctx.getBean(AverbacaoRepository.class);
+
+            Serventia s = serventiaRepo.findByCns("123456").orElseGet(() -> {
+                Serventia nova = new Serventia();
+                nova.setCns("123456");
+                nova.setNome("Cartório da Demonstração");
+                nova.setMunicipio("Florianópolis");
+                nova.setUf("SC");
+                return serventiaRepo.save(nova);
+            });
             UUID serventiaId = s.getId();
 
-            DadosDoAto dados = new DadosDoAto(
-                    serventiaId, "NASCIMENTO", "A", "100", "001",
-                    LocalDate.of(2024, 6, 9), "12345678901");
+            // ── Cabeçalho ───────────────────────────────────────────────────
+            linha();
+            System.out.println("  DEMO INTEGRADA — PoC OTC-REF");
+            linha();
+            System.out.println("  Serventia   : " + s.getNome() + " (CNS " + s.getCns() + ")");
+            System.out.println("  Tipo de ato : " + tipoAto);
+            if (!texto.isBlank())
+                System.out.println("  Averbação   : \"" + texto + "\"");
+            System.out.println();
+            aguardar("Pressione ENTER para iniciar");
 
-            System.out.println("── Submissão do ato ─────────────────────────────────");
+            // ── Passo 1: aval da IA — só existe para averbações ─────────────
+            Map<String, Object> veredito = null;
+            boolean baixoRisco = true;
+            if (!texto.isBlank()) {
+                passo("1", "Classificação de risco pela IA");
+                System.out.println("  O texto da averbação é avaliado antes do registro.\n");
+                veredito = consultarIA(iaUrl, texto);
+                if (veredito == null) {
+                    System.out.println("  ⚠  IA indisponível — prosseguindo sem o aval.");
+                } else {
+                    String classe = String.valueOf(veredito.get("classe"));
+                    Object conf   = veredito.get("confianca");
+                    baixoRisco    = Boolean.TRUE.equals(veredito.get("baixo_risco"));
+
+                    System.out.println("  Classe de risco : " + classe.toUpperCase()
+                            + "  (confiança " + conf + ")");
+
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> probs = (Map<String, Object>) veredito.get("probabilidades");
+                    if (probs != null) {
+                        probs.entrySet().stream()
+                                .sorted((a, b) -> Double.compare(
+                                        ((Number) b.getValue()).doubleValue(),
+                                        ((Number) a.getValue()).doubleValue()))
+                                .forEach(e -> {
+                                    double p = ((Number) e.getValue()).doubleValue();
+                                    String bar = "█".repeat((int) Math.round(p * 20));
+                                    System.out.printf("    %-22s %-20s %.4f%n",
+                                            e.getKey(), bar, p);
+                                });
+                    }
+
+                    @SuppressWarnings("unchecked")
+                    List<String> topTermos = (List<String>) veredito.get("top_termos");
+                    if (topTermos != null && !topTermos.isEmpty())
+                        System.out.println("\n  Termos-chave : " + topTermos);
+
+                    System.out.println("\n  Veredito : " + (baixoRisco
+                            ? "✓ BAIXO RISCO — liberação automática"
+                            : "⚠ SUSPEITA — sinalizar para revisão humana"));
+                }
+                aguardar("\nPressione ENTER para prosseguir com o registro do ato");
+            }
+
+            // ── Passo 2: serialização canônica e hash ────────────────────────
+            passo("2", "Serialização canônica e cálculo do hash");
+            ObjectMapper mapper = new ObjectMapper();
+            var canonical = new TreeMap<String, Object>();
+            canonical.put("dataAto",     "2024-06-09");
+            canonical.put("folha",       "100");
+            canonical.put("livro",       "A");
+            canonical.put("operadorCpf", "12345678901");
+            canonical.put("serventiaId", serventiaId.toString().toLowerCase());
+            canonical.put("termo",       "001");
+            canonical.put("tipoAto",     tipoAto);
+
+            String canonicalJson = mapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(canonical);
+            byte[] docHash = MessageDigest.getInstance("SHA-256")
+                    .digest(mapper.writeValueAsBytes(canonical));
+
+            System.out.println("  JSON canônico:\n");
+            for (String line : canonicalJson.split("\n"))
+                System.out.println("    " + line);
+            System.out.println("\n  SHA-256 : " + HexFormat.of().formatHex(docHash));
+            System.out.println("  (este hash será embutido no certificado X.509)");
+            aguardar("\nPressione ENTER para gerar o par Ed25519 e emitir o OTC");
+
+            // ── Passo 3: emissão do OTC e persistência ───────────────────────
+            passo("3", "Emissão do OTC e persistência");
+            System.out.println("  Gerando par de chaves Ed25519 efêmero...");
+
+            DadosDoAto dados = new DadosDoAto(
+                    serventiaId, tipoAto, "A", "100", "001",
+                    LocalDate.of(2024, 6, 9), "12345678901");
             AtoComOtc resultado = svc.submeter(dados);
             AtoRegistral ato = resultado.ato();
+
+            System.out.println("  ✓ Par gerado, OTC emitido, chave privada descartada.\n");
             System.out.println("  Ato registrado  : " + ato.getId());
             System.out.println("  Tipo / Livro    : " + ato.getTipoAto() + " / " + ato.getLivro());
             System.out.println("  OTC serial      : " + ato.getOtcSerial());
             System.out.println("  OTC fingerprint : " + ato.getOtcFingerprint());
             System.out.println("  OTC docHash     : " + ato.getOtcDocHash());
             System.out.println("  Subject DN      : " + ato.getOtcSubjectDn());
-            System.out.println();
 
-            System.out.println("── Trilha de auditoria (hash-chain via trigger) ─────");
+            // Persiste a averbação vinculada ao ato (só se houver texto)
+            if (!texto.isBlank()) {
+                System.out.println();
+                Averbacao av = new Averbacao();
+                av.setAto(ato);
+                av.setTipoAverbacao(baixoRisco ? "RETIFICACAO" : "ALTERACAO_NOME");
+                av.setDescricao(texto);
+                av.setOperadorCpf("12345678901");
+                av.setDataAverbacao(LocalDate.of(2024, 6, 9));
+                avRepo.save(av);
+                System.out.println("  Averbação id    : " + av.getId());
+                System.out.println("  Tipo averbação  : " + av.getTipoAverbacao());
+                System.out.println("  → FK ato_id     : " + ato.getId());
+            }
+
+            aguardar("\nPressione ENTER para ver a trilha de auditoria");
+
+            // ── Passo 4: trilha de auditoria ─────────────────────────────────
+            passo("4", "Trilha de auditoria (hash-chain via trigger SQL)");
             List<TrilhaAuditoria> trilha =
                     trilhaRepo.findByServentiaIdOrderByTimestampUtcAsc(serventiaId);
-            for (TrilhaAuditoria t : trilha) {
-                System.out.println("  Evento registroId=" + t.getRegistroId()
-                        + " operador=" + t.getOperadorCpf()
-                        + " ts=" + t.getTimestampUtc());
+            int n = trilha.size();
+            if (!trilha.isEmpty()) {
+                TrilhaAuditoria elo = trilha.get(n - 1);
+                System.out.println("  [elo " + n + " da cadeia desta serventia]\n");
+                System.out.println("  registroId : " + elo.getRegistroId());
+                System.out.println("  operador   : " + elo.getOperadorCpf());
+                System.out.println("  timestamp  : " + elo.getTimestampUtc());
+                System.out.println("  hash ant.  : " + elo.getHashAnterior());
+                System.out.println("  hash atual : " + elo.getHashAtual());
+
+                if (n > 1) {
+                    TrilhaAuditoria anterior = trilha.get(n - 2);
+                    boolean encadeado = anterior.getHashAtual().equals(elo.getHashAnterior());
+                    System.out.println("\n  ✓ hash_atual[elo " + (n - 1) + "] == hash_anterior[elo " + n + "]: " + encadeado);
+                }
             }
+
+            // ── Conclusão ────────────────────────────────────────────────────
             System.out.println();
             linha();
-            System.out.println("  ✓ Demo concluída: IA → ato → OTC → trilha.");
+            String fluxo = (!texto.isBlank() ? "IA → " : "")
+                    + "ato → OTC"
+                    + (!texto.isBlank() ? " → averbação" : "")
+                    + " → trilha";
+            System.out.println("  ✓ Demo concluída: " + fluxo + ".");
             linha();
+
         } finally {
             ctx.close();
         }
     }
 
-    /** POST {iaUrl}/classificar com {"texto": ...}; null se a IA não responder. */
+    private static void passo(String n, String titulo) {
+        int pad = Math.max(0, 44 - titulo.length());
+        System.out.println("\n── Passo " + n + ": " + titulo + " " + "─".repeat(pad));
+    }
+
+    private static void aguardar(String msg) {
+        if (!interativo) return;
+        System.out.print(msg + " ");
+        STDIN.nextLine();
+    }
+
     private static Map<String, Object> consultarIA(String iaUrl, String texto) {
         try {
             ObjectMapper mapper = new ObjectMapper();
@@ -153,14 +271,14 @@ public final class DemoIntegrada {
                     .build();
             HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() != 200) {
-                System.out.println("IA respondeu HTTP " + resp.statusCode());
+                System.out.println("  IA respondeu HTTP " + resp.statusCode());
                 return null;
             }
             @SuppressWarnings("unchecked")
             Map<String, Object> m = mapper.readValue(resp.body(), Map.class);
             return m;
         } catch (Exception e) {
-            System.out.println("Falha ao consultar IA: " + e.getMessage());
+            System.out.println("  Falha ao consultar IA: " + e.getMessage());
             return null;
         }
     }
