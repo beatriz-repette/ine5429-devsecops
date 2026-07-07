@@ -112,9 +112,7 @@ próprio banco e uma cadeia de hash de auditoria verificável de forma
 independente em Java e em SQL. A terceira é um classificador de risco de
 averbações em texto livre, que atua como camada complementar de avaliação
 semântica. Um benchmark próprio mede o custo das operações criptográficas em
-memória, via HSM simulado (SoftHSM2) e no fluxo de ponta a ponta com banco.
-O Ed25519 gera chaves cerca de quatro ordens de grandeza mais rápido que o
-RSA-3072, o que torna a emissão por operação praticável em cartório. O
+memória, via HSM simulado (SoftHSM2) e no fluxo de ponta a ponta com banco. O
 classificador atinge acurácia de 99,2\% e recall de 100\% na classe de maior
 risco no conjunto de teste. Todo o sistema roda em containers, com a demonstração
 completa acionada por um único comando.
