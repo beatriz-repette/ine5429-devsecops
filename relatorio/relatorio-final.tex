@@ -983,24 +983,21 @@ hospeda a demo integrada; o demo-ia é o serviço HTTP do classificador.
 
 \subsection{Estrutura de Diretórios}
 \begin{verbatim}
-registro-civil-otc/           (pom pai multi-modulo)
-|-- ac-otc/                   emissor de OTCs (X.509 + Bouncy Castle)
+registro-civil-otc/
+|-- ac-otc/
 |   `-- .../asn1, ca, issuer, spi
-|-- ref-core/                 banco imutavel + submissao de atos (Spring Boot)
-|   |-- .../application        AtoSubmissionService, DadosDoAto
-|   |-- .../domain/model       entidades JPA
-|   |-- .../domain/repository  Spring Data
-|   `-- resources/db/migration V001..V007 (Flyway)
-|-- benchmark/                BenchmarkRunner, P3DatabaseBenchmark, DemoIntegrada
-|   `-- resultados/           benchmark_results.json + graficos
-|-- demo-ia/                  servico FastAPI + modelo v3 (snapshot)
-|-- docker/                   Dockerfile e entrypoint da imagem app
-|-- docker-compose.yml        postgres + ia + app + graficos
-|-- Makefile                  make demo / make benchmark
-`-- DOCKER.md                 guia de execucao
-
-ia/                           pipeline de treino do classificador (Python)
-`-- resultados/               classification_report_v*.txt + graficos
+|-- ref-core/
+|   |-- .../application
+|   |-- .../domain/model
+|   |-- .../domain/repository
+|   `-- resources/db/migration/
+|-- benchmark/
+|   `-- resultados/
+|-- demo-ia/
+|-- docker/
+|-- docker-compose.yml
+|-- Makefile
+`-- DOCKER.md
 \end{verbatim}
 
 O banco usa sete migrations Flyway: V001 cria \texttt{serventias} e
