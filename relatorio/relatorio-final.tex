@@ -983,14 +983,14 @@ hospeda a demo integrada; o demo-ia é o serviço HTTP do classificador.
 
 \subsection{Estrutura de Diretórios}
 \begin{verbatim}
-poc-otc-ref/                  (pom pai multi-modulo)
+registro-civil-otc/           (pom pai multi-modulo)
 |-- ac-otc/                   emissor de OTCs (X.509 + Bouncy Castle)
 |   `-- .../asn1, ca, issuer, spi
 |-- ref-core/                 banco imutavel + submissao de atos (Spring Boot)
 |   |-- .../application        AtoSubmissionService, DadosDoAto
 |   |-- .../domain/model       entidades JPA
 |   |-- .../domain/repository  Spring Data
-|   `-- resources/db/migration V001..V006 (Flyway)
+|   `-- resources/db/migration V001..V007 (Flyway)
 |-- benchmark/                BenchmarkRunner, P3DatabaseBenchmark, DemoIntegrada
 |   `-- resultados/           benchmark_results.json + graficos
 |-- demo-ia/                  servico FastAPI + modelo v3 (snapshot)
@@ -1027,8 +1027,8 @@ do gatilho com o cálculo em Java.
 \subsubsection*{1) Pré-requisito}
 \begin{verbatim}
 # apenas Docker e Git sao necessarios na maquina
-git clone https://github.com/beatriz-repette/ref.git
-cd ref/poc-otc-ref
+git clone https://github.com/beatriz-repette/registro-civil-otc.git
+cd registro-civil-otc
 \end{verbatim}
 
 \subsubsection*{2) Demonstração integrada}
@@ -1078,6 +1078,6 @@ por classe real no conjunto de teste.
 \section{Código-fonte}
 \label{app:codigo}
 
-\url{https://github.com/beatriz-repette/ref}
+\url{https://github.com/beatriz-repette/registro-civil-otc}
 
 \end{document}
