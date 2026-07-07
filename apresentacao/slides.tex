@@ -34,7 +34,6 @@
 \setbeamercolor{normal text}{fg=darkgray}
 \setbeamercolor{block title}{bg=ufscblue,fg=white}
 \setbeamercolor{block body}{bg=lightgray,fg=darkgray}
-\setbeamercolor{description item}{fg=ufscblue}
 
 \setbeamerfont{frametitle}{series=\bfseries}
 \setbeamerfont{title}{series=\bfseries}
@@ -46,12 +45,10 @@
   \vspace{-0.2em}{\color{ufscaccent}\rule{\textwidth}{1.2pt}}%
 }
 
-% rodapé formal: título curto à esquerda, número à direita (sem nome)
+% rodapé: apenas o número do slide
 \setbeamertemplate{footline}{%
   \hbox{%
-    \begin{beamercolorbox}[wd=.8\paperwidth,ht=2.4ex,dp=1ex,leftskip=1.2em]{}%
-      \color{ufscblue}\footnotesize Registro Eletrônico Federado\end{beamercolorbox}%
-    \begin{beamercolorbox}[wd=.2\paperwidth,ht=2.4ex,dp=1ex,rightskip=1.2em]{}%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1ex,rightskip=1.2em]{}%
       \hfill\color{ufscblue}\footnotesize\insertframenumber\end{beamercolorbox}%
   }\vskip2pt%
 }
@@ -79,35 +76,27 @@
   \titlepage
 \end{frame}
 
-% ====================================================================== problema (1)
+% ====================================================================== problema
 \begin{frame}{O problema}
-  O Brasil digitalizou os registros públicos (Lei 14.382/2022, SERP), e o
+  O Brasil está digitalizando os registros públicos (Lei 14.382/2022, SERP), e o
   \destaque{Provimento 213/2026 do CNJ} exige \destaque{rastreabilidade por
   operação}.
 
-  \vspace{1em}
-  Tudo passa a viver num sistema --- e sistema é \destaque{adulterável}.
-
-  \vspace{1.5em}
-  \centering\itshape\color{ufscblue}
-  Três perguntas que todo registro civil digital precisa responder.
+  \vspace{1.2em}
+  Tudo passa a viver em um sistema --- e sistema é \destaque{adulterável}.
 \end{frame}
 
-% ====================================================================== problema (2)
+% ====================================================================== três perguntas
 \begin{frame}{Três perguntas}
   \begin{enumerate}
-    \setlength{\itemsep}{1.1em}
+    \setlength{\itemsep}{1.2em}
     \item Como \destaque{provar a autenticidade} de um documento sem custodiar
-      chaves por décadas nem manter listas de revogação?
+      chaves nem manter listas de revogação?
     \item Como \destaque{impedir a edição do registro por dentro} --- inclusive por
       um administrador do sistema?
     \item Quando um registro é \destaque{alterado depois}, como distinguir uma
       correção inofensiva de uma alteração suspeita de fraude?
   \end{enumerate}
-
-  \vspace{1.3em}
-  \centering\color{ufscblue}
-  Uma prova de conceito com \textbf{três peças} --- uma para cada pergunta.
 \end{frame}
 
 % ====================================================================== arquitetura
@@ -133,52 +122,49 @@
     \draw[arr] (db) -- (ia);
   \end{tikzpicture}
 
-  \vspace{1.2em}
-  As três se integram num fluxo único, acionável por \destaque{um comando}.
+  \vspace{1.4em}
+  As três se integram em um fluxo único, que roda com um único comando.
 \end{frame}
 
 % ====================================================================== peça 1 (conceito)
 \begin{frame}{Peça 1 --- Certificados de Uso Único (OTC)}
   A assinatura digital tradicional reutiliza um certificado por anos: se a chave
-  vaza, é preciso \destaque{revogá-la} (CRL/OCSP) e \destaque{custodiá-la} por
-  décadas.
+  vaza, é preciso \destaque{revogá-la} (CRL/OCSP) e mantê-la em custódia.
 
   \vspace{0.9em}
   \textbf{A ideia (Mayr et al., \emph{One-Time Certificates}):}
   \begin{itemize}
-    \setlength{\itemsep}{0.5em}
+    \setlength{\itemsep}{0.6em}
     \item \destaque{Um certificado X.509 por ato}, com o \destaque{hash SHA-256 do
       documento embutido} numa extensão crítica
       (\texttt{OneTimeCertificateHash}).
-    \item Chave \destaque{Ed25519} efêmera, \destaque{descartada logo após a
-      emissão}.
-    \item Cada chave serve a um único documento $\Rightarrow$ \destaque{nada a
-      revogar} (sem CRL/OCSP) e \destaque{nada a custodiar} por décadas.
+    \item \destaque{Chave efêmera}, descartada logo após a emissão.
+    \item Cada chave serve a um único documento: \destaque{nada a revogar}
+      (sem CRL/OCSP) e nada a custodiar.
   \end{itemize}
 \end{frame}
 
-% ====================================================================== peça 1 (conteúdo)
-\begin{frame}{Peça 1 --- vínculo com o \emph{conteúdo} do ato}
-  \begin{block}{O que esta iteração fechou}
-    O hash passou a cobrir o \destaque{conteúdo} do ato, não só a sua posição.
-  \end{block}
-
-  \vspace{0.4em}
+% ====================================================================== peça 1 (cobertura)
+\begin{frame}{Peça 1 --- o que o certificado cobre}
+  O hash embutido no OTC cobre o \destaque{conteúdo} do ato, não apenas sua posição
+  no registro:
   \begin{itemize}
-    \setlength{\itemsep}{0.5em}
-    \item Antes: o hash cobria só os \destaque{metadados de posição} (livro, folha,
-      termo, tipo, operador, serventia, data).
-    \item Agora: entram também os \destaque{participantes} --- registrado, filiação,
-      cônjuges, testemunhas --- numa serialização \destaque{determinística},
-      validada por um modelo de participantes por tipo de ato.
-    \item A \destaque{pré-imagem exata é persistida}; qualquer verificador
-      \destaque{reproduz o hash} do certificado --- comprovado em Java \emph{e} em
-      SQL (\texttt{pgcrypto}).
+    \setlength{\itemsep}{0.4em}
+    \item \destaque{Metadados}: livro, folha, termo, tipo, operador, serventia,
+      data.
+    \item \destaque{Participantes}: registrado, filiação, cônjuges e testemunhas,
+      conforme o tipo de ato.
   \end{itemize}
 
-  \vspace{0.3em}
-  \centering\itshape\color{ufscblue}
-  O certificado prova \emph{o que o documento diz}, não só \emph{onde ele está}.
+  \vspace{0.7em}
+  \textbf{Como é implementado:}
+  \begin{itemize}
+    \setlength{\itemsep}{0.4em}
+    \item Serialização canônica \destaque{determinística} (ordem fixa de campos e
+      participantes), validada por um modelo de participantes por tipo de ato.
+    \item A \destaque{pré-imagem exata é persistida}; qualquer verificador recomputa
+      o SHA-256 e reproduz o hash do certificado, em Java e em SQL.
+  \end{itemize}
 \end{frame}
 
 % ====================================================================== peça 2 (imutabilidade)
@@ -186,18 +172,14 @@
   No digital, o risco é editar direto no banco de dados --- inclusive um
   administrador do sistema.
 
-  \vspace{1.0em}
+  \vspace{1.2em}
   \begin{itemize}
-    \setlength{\itemsep}{0.7em}
+    \setlength{\itemsep}{0.8em}
     \item PostgreSQL com \destaque{gatilhos} que bloqueiam \texttt{UPDATE} e
       \texttt{DELETE}.
     \item A imutabilidade é garantida \destaque{pelo próprio banco}, não pela
       aplicação: só se pode \destaque{inserir}.
   \end{itemize}
-
-  \vspace{1.0em}
-  \centering\small\color{ufscblue}
-  Nem quem tem acesso ao banco consegue reescrever a história.
 \end{frame}
 
 % ====================================================================== peça 2 (cadeia de hash)
@@ -208,19 +190,18 @@
       serventia).
     \item Alterar um elo antigo \destaque{quebra a cadeia}.
     \item \destaque{Verificável de forma independente}: o mesmo cálculo em Java e em
-      SQL, sem confiar no cartório.
+      SQL.
   \end{itemize}
 
-  \vspace{0.6em}
+  \vspace{0.7em}
   \begin{block}{Elo da cadeia}
     \small\ttfamily
     hash\_atual = SHA256(hash\_anterior | operacao | operador\_cpf |
     id\_serventia | timestamp\_utc)
   \end{block}
 
-  \vspace{0.2em}
-  \centering\small\color{ufscblue}
-  O princípio de integridade da \emph{blockchain} --- sem rede de consenso
+  \vspace{0.4em}
+  É o princípio de integridade da \emph{blockchain}, sem uma rede de consenso
   distribuída.
 \end{frame}
 
@@ -229,33 +210,31 @@
   \textbf{Contexto:} uma \destaque{averbação} altera o registro depois. Corrigir um
   erro de digitação $\neq$ trocar o nome inteiro de alguém.
 
-  \vspace{0.9em}
+  \vspace{1.0em}
   \textbf{Mecanismo:}
   \begin{itemize}
-    \setlength{\itemsep}{0.5em}
-    \item Um \destaque{classificador de aprendizado de máquina} lê o texto e o
-      coloca em \destaque{quatro classes de risco}: trivial, procedural,
-      substantiva legítima e \destaque{suspeita}.
-    \item \destaque{TF-IDF + Random Forest}, com uma \emph{feature} de
-      \destaque{distância de edição} que separa alterações de estrutura textual
-      parecida mas intenção oposta.
+    \setlength{\itemsep}{0.6em}
+    \item Um classificador de aprendizado de máquina lê o texto e o coloca em
+      \destaque{quatro classes de risco}: trivial, procedural, substantiva legítima
+      e \destaque{suspeita}.
+    \item \destaque{TF-IDF + Random Forest}, com uma \emph{feature} de distância de
+      edição que separa alterações de estrutura textual parecida mas intenção
+      oposta.
   \end{itemize}
 \end{frame}
 
-% ====================================================================== peça 3 (resultado)
+% ====================================================================== peça 3 (resultados)
 \begin{frame}{Peça 3 --- Resultados}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \begin{itemize}
-        \setlength{\itemsep}{0.6em}
+        \setlength{\itemsep}{0.7em}
         \item \destaque{99,2\% de acurácia} no conjunto de teste.
         \item \destaque{Recall de 100\% na classe suspeita}: nenhuma suspeita passou
           como segura.
-        \item Avaliado em \destaque{dataset sintético}.
+        \item Avaliado em dataset sintético.
+        \item A IA faz a triagem; a decisão final é humana.
       \end{itemize}
-      \vspace{0.9em}
-      \centering\itshape\color{ufscblue}
-      A IA tria; a decisão final é humana.
     \end{column}
     \begin{column}{0.48\textwidth}
       \centering
@@ -268,7 +247,7 @@
 % ====================================================================== demo
 \begin{frame}{Demonstração integrada}
   \centering
-  \vspace{0.4em}
+  \vspace{0.8em}
   \begin{tikzpicture}[
       node distance=0.7cm,
       flowbox/.style={rectangle, rounded corners, draw=ufscblue, thick,
@@ -284,36 +263,31 @@
     \draw[arr] (av) -- (tr);
   \end{tikzpicture}
 
-  \vspace{1.3em}
-  {\large\href{\demourl}{\color{ufscaccent}\textbf{$\blacktriangleright$\ Assistir à demonstração}}}\\[0.35em]
-  {\footnotesize\color{darkgray}(vídeo no YouTube)}
-
-  \vspace{1em}
-  \small O hash exibido na demo é \destaque{exatamente} o embutido no certificado.\\
-  Tudo roda com \destaque{um único comando} (\texttt{make demo}).
+  \vspace{2.2em}
+  {\Large\href{\demourl}{\color{ufscaccent}\textbf{Demonstração}}}
 \end{frame}
 
 % ====================================================================== benchmark (cenários)
-\begin{frame}{Benchmark --- quatro cenários}
-  Medição própria, do custo cru até o fluxo completo com banco:
+\begin{frame}{Benchmark --- os quatro cenários}
+  \centering
   \vspace{0.6em}
-  \begin{description}
-    \setlength{\itemsep}{0.55em}
-    \item[\color{ufscblue}P1 --- memória] KEYGEN, SIGN e VERIFY em memória pura, para
-      Ed25519, ECDSA-P256 e RSA-2048/3072.
-    \item[\color{ufscblue}P2 --- HSM] as mesmas operações com a chave custodiada no
-      \destaque{SoftHSM2} (PKCS\#11): mede o \emph{overhead} de custódia em hardware.
-    \item[\color{ufscblue}P3 --- emissão] o fluxo criptográfico completo do OTC
-      (serialização $\rightarrow$ SHA-256 $\rightarrow$ keygen $\rightarrow$ emissão
-      $\rightarrow$ verificação).
-    \item[\color{ufscblue}P3-DB --- com banco] o mesmo fluxo com \destaque{persistência
-      real} no PostgreSQL e a trilha gravada pelo gatilho.
-  \end{description}
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Cenário} & \textbf{O que mede} \\
+    \midrule
+    \destaque{P1}    & operações em memória (KEYGEN, SIGN, VERIFY) \\
+    \destaque{P2}    & as mesmas operações com HSM (SoftHSM2) \\
+    \destaque{P3}    & emissão completa do OTC, em memória \\
+    \destaque{P3-DB} & emissão do OTC com persistência no PostgreSQL \\
+    \bottomrule
+  \end{tabular}
 \end{frame}
 
 % ====================================================================== benchmark (keygen)
 \begin{frame}{Benchmark --- geração de chave (P1)}
   \centering
+  \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{lrrr}
     \toprule
     \textbf{Algoritmo} & \textbf{KEYGEN} & \textbf{SIGN} & \textbf{VERIFY} \\
@@ -325,85 +299,47 @@
     \bottomrule
   \end{tabular}
 
-  \vspace{1.0em}
-  \begin{itemize}
-    \item Como cada ato \destaque{gera uma chave}, o KEYGEN decide a viabilidade.
-    \item Ed25519 é \destaque{$\sim$4 ordens de grandeza} mais barato que RSA-3072
-      --- de $\approx$404 ms para $\approx$35 $\mu$s por ato.
-  \end{itemize}
+  \vspace{1.2em}
+  \raggedright
+  Como cada ato gera uma chave, o KEYGEN decide a viabilidade: Ed25519 é cerca de
+  \destaque{quatro ordens de grandeza} mais barato que RSA-3072 ($\approx$35 $\mu$s
+  contra $\approx$404 ms).
 \end{frame}
 
-% ====================================================================== benchmark (hsm + e2e)
-\begin{frame}{Benchmark --- HSM e fluxo de ponta a ponta}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{P2 --- \emph{overhead} de HSM (SoftHSM2)}
-      \begin{itemize}
-        \setlength{\itemsep}{0.4em}
-        \item ECDSA-P256 KEYGEN: 96,5 $\rightarrow$ \destaque{141,9 $\mu$s} (+47\%).
-        \item Ed25519 \destaque{não é exposto} pelo SoftHSM2 (PKCS\#11) nesta versão
-          --- por isso o P3 usa criptografia em memória.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \textbf{P3 / P3-DB --- fluxo completo}
-      \vspace{0.3em}
-      \centering
-      \begin{tabular}{lrr}
-        \toprule
-         & \textbf{Média} & \textbf{Atos/s} \\
-        \midrule
-        P3 OTC-D (cripto) & 0,418 ms & 2.395 \\
-        P3 OTC-B (cripto) & 0,562 ms & 1.779 \\
-        \destaque{P3-DB (com banco)} & \destaque{15,6 ms} & \destaque{64} \\
-        \bottomrule
-      \end{tabular}
-      \vspace{0.5em}
-      {\footnotesize\raggedright Dominado pelo \destaque{banco}, não pela
-      criptografia ($<$0,6 ms). Persiste ato, participantes e pré-imagem.\par}
-    \end{column}
-  \end{columns}
-  \vspace{0.8em}
-  \centering\small\color{ufscblue}
-  64 atos/s numa thread --- folgado para o volume de uma serventia (medido em
-  atos/dia).
+% ====================================================================== benchmark (ponta a ponta)
+\begin{frame}{Benchmark --- fluxo de ponta a ponta}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Estratégia} & \textbf{Média} & \textbf{Atos/s} \\
+    \midrule
+    P3 --- OTC-D (cripto)        & 0,418 ms           & 2.395 \\
+    P3 --- OTC-B (cripto)        & 0,562 ms           & 1.779 \\
+    \destaque{P3-DB (com banco)} & \destaque{15,6 ms} & \destaque{64} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.1em}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.5em}
+    \item A latência é \destaque{dominada pelo banco}, não pela criptografia
+      ($<$0,6 ms); o P3-DB persiste ato, participantes e pré-imagem.
+    \item Ed25519 não é exposto pelo SoftHSM2, então o P3 roda em memória; o custo
+      de HSM é estimado pelo P2 (ECDSA-P256, +47\% no KEYGEN).
+  \end{itemize}
 \end{frame}
 
 % ====================================================================== conclusão
 \begin{frame}{Conclusão}
-  \textbf{As três peças respondem às três perguntas:}
+  As três peças respondem às três perguntas:
   \begin{itemize}
-    \setlength{\itemsep}{0.4em}
+    \setlength{\itemsep}{0.9em}
     \item \destaque{Autenticidade} sem revogação nem custódia de longo prazo (OTC).
     \item \destaque{Imutabilidade e rastreabilidade} garantidas no banco, com cadeia
       de hash verificável.
     \item \destaque{Triagem de risco} das averbações, com decisão final humana.
-  \end{itemize}
-
-  \vspace{0.8em}
-  \begin{block}{Mensagem}
-    É possível ter registros civis \destaque{autênticos, imutáveis e rastreáveis}
-    com infraestrutura conhecida (PostgreSQL + X.509), \destaque{sem blockchain}, e
-    barato o bastante para ser real.
-  \end{block}
-
-  \vspace{0.5em}
-  \textbf{Contribuições:} implementação integrada e reprodutível (um comando);
-  benchmark próprio (memória, HSM simulado, com persistência); \emph{feature} de
-  distância de edição para a triagem.
-\end{frame}
-
-% ====================================================================== futuro
-\begin{frame}{Trabalhos futuros}
-  \begin{itemize}
-    \setlength{\itemsep}{0.7em}
-    \item Fixar uma regra de \destaque{serialização canônica versionada} do
-      documento (a pré-imagem já é persistida).
-    \item Medir o fluxo com \destaque{HSM físico} (ECDSA-P256 via PKCS\#11) para
-      quantificar o custo de custódia em hardware --- hoje estimado pelo P2 (+47\%).
-    \item Separar componentes em \destaque{microsserviços} (TLS, autenticação).
-    \item Treinar o classificador com \destaque{corpus real} rotulado por
-      especialistas.
   \end{itemize}
 \end{frame}
 
