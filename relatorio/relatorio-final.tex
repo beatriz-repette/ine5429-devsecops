@@ -615,14 +615,13 @@ até um pouco mais lenta, dentro do ruído de medição --- porque a geração d
 já é barata. A vantagem da OTC-B aparece quando o KEYGEN é caro, como no RSA, onde
 ela separa o viável do inviável. Com persistência, o tempo sobe para 15,591\,ms em
 média (cerca de 64 atos por segundo): a gravação no banco e o gatilho de hash
-dominam a latência, não a criptografia. Esse fluxo persiste não só o ato, mas
-também a pré-imagem canônica e cada participante --- para cada ato há a busca ou
-criação da \texttt{pessoa} e a inserção do vínculo em \texttt{participantes\_atos},
-além do gatilho de auditoria ---, o que multiplica o número de \emph{statements}
-por ato e explica por que a latência é da ordem de dezenas de milissegundos, e não
-de poucos. Ainda assim, 64 atos por segundo em uma única \emph{thread} cobrem com
-folga o volume de uma serventia, cujo movimento se mede em atos por dia. As
-Figuras~\ref{fig:p3} e~\ref{fig:p3db} mostram a comparação.
+dominam a latência, não a criptografia. O aumento em relação às medições anteriores
+vem de o fluxo agora gravar também a pré-imagem canônica e os participantes: para
+cada ato, a busca ou criação da \texttt{pessoa} e a inserção do vínculo em
+\texttt{participantes\_atos}, além do gatilho de auditoria --- mais operações de
+banco por ato. Ainda assim, 64 atos por segundo em uma única \emph{thread} bastam
+para o volume de uma serventia. As Figuras~\ref{fig:p3} e~\ref{fig:p3db} mostram a
+comparação.
 
 \begin{figure}[H]
     \centering
@@ -762,7 +761,7 @@ para quantificar esse acréscimo fica como trabalho futuro.
 
 \subsubsection{Documento Canônico com Conteúdo (lacuna fechada)}
 A questão do \textbf{documento canônico}, levantada pelo tutor, era a limitação de
-segurança mais relevante e tinha duas faces, ambas fechadas nesta iteração. A
+segurança mais relevante e tinha duas faces, ambas fechadas nesta versão. A
 primeira era que a PoC calculava o hash sobre uma serialização canônica do ato,
 mas não persistia o \emph{blob} exato que fora hasheado: um verificador que
 aceitasse mais de uma reconstrução do ato aceitaria mais de uma pré-imagem válida
@@ -780,12 +779,12 @@ por tipo de ato (NASCIMENTO exige REGISTRADO e mãe; CASAMENTO, os dois cônjuge
 os participantes de forma determinística (ordenados por papel, nome e CPF) dentro
 do mesmo JSON canônico que é hasheado; (iii) popular \texttt{participantes\_atos}
 no próprio \texttt{AtoSubmissionService}; e (iv) persistir a pré-imagem exata numa
-coluna \texttt{otc\_doc\_canonical}. Com isso, o hash do certificado é uma
-impressão digital do \emph{conteúdo} completo do ato, e o teste de integração
-comprova que o SHA-256 recomputado sobre o \emph{blob} persistido --- tanto em Java
-quanto em SQL, via \texttt{pgcrypto} --- reproduz o valor embutido no OTC. Resta,
-como refinamento, fixar uma especificação de canonicalização \emph{versionada} do
-documento, para blindar a compatibilidade da verificação ao longo do tempo.
+coluna \texttt{otc\_doc\_canonical}. Com isso, o hash do certificado passa a cobrir
+o \emph{conteúdo} do ato, e o teste de integração recomputa o SHA-256 sobre o
+\emph{blob} persistido --- em Java e, via \texttt{pgcrypto}, em SQL --- conferindo
+que reproduz o valor embutido no OTC. Resta, como refinamento, fixar uma
+especificação de canonicalização \emph{versionada} do documento, que preserve a
+compatibilidade da verificação ao longo do tempo.
 
 O TLS interno permanece omitido: como ac-otc roda como biblioteca dentro do
 ref-core, os componentes compartilham processo; o TLS passa a fazer sentido ao
@@ -867,7 +866,7 @@ coerente para o registro civil eletrônico federado.
 \begin{itemize}
     \item{} Fixar uma regra de serialização canônica \emph{versionada} para o
     documento --- agora que os participantes já entram no hash e a pré-imagem é
-    persistida ---, blindando a compatibilidade da verificação ao longo do tempo.
+    persistida ---, preservando a compatibilidade da verificação ao longo do tempo.
     \item{} Estender o benchmark P3 a ECDSA-P256 sob SoftHSM2 (PKCS\#11) para
     medir o fluxo de ponta a ponta com a chave em custódia de hardware e quantificar
     o \emph{overhead} de HSM, hoje apenas estimado a partir do P2 (+47\% na geração
