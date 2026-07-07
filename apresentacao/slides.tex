@@ -15,13 +15,13 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 
-% ---------------------------------------------------------------- cores
+% cores
 \definecolor{ufscblue}{RGB}{0,63,120}
 \definecolor{ufscaccent}{RGB}{0,120,170}
 \definecolor{darkgray}{RGB}{60,60,60}
 \definecolor{lightgray}{RGB}{240,242,245}
 
-% ------------------------------------------------------------- tema base
+% tema base
 \usetheme{default}
 \usefonttheme{professionalfonts}
 \setbeamercovered{transparent}
@@ -55,18 +55,17 @@
 
 \newcommand{\destaque}[1]{\textbf{\color{ufscblue}#1}}
 
-% ---------------------------------------------------------------- link do vídeo
-% Troque por uma URL ESTÁVEL que você controla (ex.: uma playlist não listada do
-% YouTube, criada antes de gravar). Depois é só adicionar o vídeo à playlist —
-% o link nos slides não muda. Basta editar esta única linha.
+% link do vídeo: troque por uma URL estável que você controla (ex.: uma playlist
+% não listada do YouTube, criada antes de gravar). O vídeo pode ser adicionado
+% depois; o link nos slides não muda. Basta editar esta única linha.
 \newcommand{\demourl}{https://youtube.com/playlist?list=PLDgU3zba6Goo}
 \hypersetup{colorlinks=true,urlcolor=ufscaccent,linkcolor=ufscaccent}
 
-% ---------------------------------------------------------------- metadados
+% metadados
 \title[OTC-REF]{Registro Eletrônico Federado}
 \subtitle{Prova de conceito do componente criptográfico e de IA\\para o Registro Civil das Pessoas Naturais}
 \author{Beatriz Reis Repette}
-\institute{INE5448 --- UFSC \quad\textbar\quad Tutor: Gustavo Zambonin}
+\institute{INE5448, UFSC \quad\textbar\quad Tutor: Gustavo Zambonin}
 \date{Julho de 2026}
 
 \begin{document}
@@ -83,7 +82,7 @@
   operação}.
 
   \vspace{1.2em}
-  Tudo passa a viver em um sistema --- e sistema é \destaque{adulterável}.
+  Tudo passa a viver em um sistema. E sistema é \destaque{adulterável}.
 \end{frame}
 
 % ====================================================================== três perguntas
@@ -92,8 +91,8 @@
     \setlength{\itemsep}{1.2em}
     \item Como \destaque{provar a autenticidade} de um documento sem custodiar
       chaves nem manter listas de revogação?
-    \item Como \destaque{impedir a edição do registro por dentro} --- inclusive por
-      um administrador do sistema?
+    \item Como \destaque{impedir a edição do registro por dentro}, inclusive por um
+      administrador do sistema?
     \item Quando um registro é \destaque{alterado depois}, como distinguir uma
       correção inofensiva de uma alteração suspeita de fraude?
   \end{enumerate}
@@ -123,13 +122,13 @@
   \end{tikzpicture}
 
   \vspace{1.4em}
-  As três se integram em um fluxo único, que roda com um único comando.
+  As três se integram em um fluxo único.
 \end{frame}
 
 % ====================================================================== peça 1 (conceito)
-\begin{frame}{Peça 1 --- Certificados de Uso Único (OTC)}
+\begin{frame}{Peça 1: Certificados de Uso Único (OTC)}
   A assinatura digital tradicional reutiliza um certificado por anos: se a chave
-  vaza, é preciso \destaque{revogá-la} (CRL/OCSP) e mantê-la em custódia.
+  vaza, é preciso revogá-la (CRL/OCSP) e mantê-la em custódia.
 
   \vspace{0.9em}
   \textbf{A ideia (Mayr et al., \emph{One-Time Certificates}):}
@@ -145,7 +144,7 @@
 \end{frame}
 
 % ====================================================================== peça 1 (cobertura)
-\begin{frame}{Peça 1 --- o que o certificado cobre}
+\begin{frame}{Peça 1: o que o certificado cobre}
   O hash embutido no OTC cobre o \destaque{conteúdo} do ato, não apenas sua posição
   no registro:
   \begin{itemize}
@@ -160,32 +159,31 @@
   \textbf{Como é implementado:}
   \begin{itemize}
     \setlength{\itemsep}{0.4em}
-    \item Serialização canônica \destaque{determinística} (ordem fixa de campos e
-      participantes), validada por um modelo de participantes por tipo de ato.
-    \item A \destaque{pré-imagem exata é persistida}; qualquer verificador recomputa
-      o SHA-256 e reproduz o hash do certificado, em Java e em SQL.
+    \item Serialização canônica \destaque{determinística}, validada por um modelo de
+      participantes por tipo de ato.
+    \item Guardamos \destaque{exatamente o que foi hasheado}. Qualquer verificador
+      recomputa o SHA-256 e reproduz o hash do certificado, em Java e em SQL.
   \end{itemize}
 \end{frame}
 
 % ====================================================================== peça 2 (imutabilidade)
-\begin{frame}{Peça 2 --- Banco imutável}
-  No digital, o risco é editar direto no banco de dados --- inclusive um
-  administrador do sistema.
+\begin{frame}{Peça 2: Banco imutável}
+  No digital, o risco é editar direto no banco de dados, inclusive um administrador
+  do sistema.
 
   \vspace{1.2em}
   \begin{itemize}
     \setlength{\itemsep}{0.8em}
-    \item PostgreSQL com \destaque{gatilhos} que bloqueiam \texttt{UPDATE} e
-      \texttt{DELETE}.
+    \item PostgreSQL com gatilhos que bloqueiam \texttt{UPDATE} e \texttt{DELETE}.
     \item A imutabilidade é garantida \destaque{pelo próprio banco}, não pela
       aplicação: só se pode \destaque{inserir}.
   \end{itemize}
 \end{frame}
 
 % ====================================================================== peça 2 (cadeia de hash)
-\begin{frame}{Peça 2 --- Cadeia de hash de auditoria}
+\begin{frame}{Peça 2: Cadeia de hash de auditoria}
   \begin{itemize}
-    \setlength{\itemsep}{0.5em}
+    \setlength{\itemsep}{0.7em}
     \item Cada ato grava um hash \destaque{encadeado ao do ato anterior} (por
       serventia).
     \item Alterar um elo antigo \destaque{quebra a cadeia}.
@@ -193,22 +191,15 @@
       SQL.
   \end{itemize}
 
-  \vspace{0.7em}
-  \begin{block}{Elo da cadeia}
-    \small\ttfamily
-    hash\_atual = SHA256(hash\_anterior | operacao | operador\_cpf |
-    id\_serventia | timestamp\_utc)
-  \end{block}
-
-  \vspace{0.4em}
+  \vspace{1.0em}
   É o princípio de integridade da \emph{blockchain}, sem uma rede de consenso
   distribuída.
 \end{frame}
 
 % ====================================================================== peça 3 (mecanismo)
-\begin{frame}{Peça 3 --- Classificador de risco de averbações}
+\begin{frame}{Peça 3: Classificador de risco de averbações}
   \textbf{Contexto:} uma \destaque{averbação} altera o registro depois. Corrigir um
-  erro de digitação $\neq$ trocar o nome inteiro de alguém.
+  erro de digitação é diferente de trocar o nome inteiro de alguém.
 
   \vspace{1.0em}
   \textbf{Mecanismo:}
@@ -224,7 +215,7 @@
 \end{frame}
 
 % ====================================================================== peça 3 (resultados)
-\begin{frame}{Peça 3 --- Resultados}
+\begin{frame}{Peça 3: Resultados}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \begin{itemize}
@@ -233,7 +224,7 @@
         \item \destaque{Recall de 100\% na classe suspeita}: nenhuma suspeita passou
           como segura.
         \item Avaliado em dataset sintético.
-        \item A IA faz a triagem; a decisão final é humana.
+        \item A IA faz a triagem, mas a decisão final é humana.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -264,11 +255,11 @@
   \end{tikzpicture}
 
   \vspace{2.2em}
-  {\Large\href{\demourl}{\color{ufscaccent}\textbf{Demonstração}}}
+  {\Large\href{\demourl}{\color{ufscaccent}\textbf{$\blacktriangleright$~Demonstração}}}
 \end{frame}
 
 % ====================================================================== benchmark (cenários)
-\begin{frame}{Benchmark --- os quatro cenários}
+\begin{frame}{Benchmark: os quatro cenários}
   \centering
   \vspace{0.6em}
   \renewcommand{\arraystretch}{1.4}
@@ -285,7 +276,7 @@
 \end{frame}
 
 % ====================================================================== benchmark (keygen)
-\begin{frame}{Benchmark --- geração de chave (P1)}
+\begin{frame}{Benchmark: geração de chave (P1)}
   \centering
   \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{lrrr}
@@ -307,15 +298,15 @@
 \end{frame}
 
 % ====================================================================== benchmark (ponta a ponta)
-\begin{frame}{Benchmark --- fluxo de ponta a ponta}
+\begin{frame}{Benchmark: fluxo de ponta a ponta}
   \centering
   \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{lrr}
     \toprule
     \textbf{Estratégia} & \textbf{Média} & \textbf{Atos/s} \\
     \midrule
-    P3 --- OTC-D (cripto)        & 0,418 ms           & 2.395 \\
-    P3 --- OTC-B (cripto)        & 0,562 ms           & 1.779 \\
+    P3, OTC-D (cripto)           & 0,418 ms           & 2.395 \\
+    P3, OTC-B (cripto)           & 0,562 ms           & 1.779 \\
     \destaque{P3-DB (com banco)} & \destaque{15,6 ms} & \destaque{64} \\
     \bottomrule
   \end{tabular}
@@ -325,7 +316,7 @@
   \begin{itemize}
     \setlength{\itemsep}{0.5em}
     \item A latência é \destaque{dominada pelo banco}, não pela criptografia
-      ($<$0,6 ms); o P3-DB persiste ato, participantes e pré-imagem.
+      ($<$0,6 ms). O P3-DB persiste ato, participantes e o dado hasheado.
     \item Ed25519 não é exposto pelo SoftHSM2, então o P3 roda em memória; o custo
       de HSM é estimado pelo P2 (ECDSA-P256, +47\% no KEYGEN).
   \end{itemize}
@@ -349,7 +340,7 @@
   \centering
   {\Huge\color{ufscblue}\textbf{Obrigada!}}\\[0.8em]
   {\large Perguntas?}\\[1.6em]
-  {\small Beatriz Reis Repette \quad\textbar\quad INE5448 --- UFSC}\\
+  {\small Beatriz Reis Repette \quad\textbar\quad INE5448, UFSC}\\
   {\small Tutor: Gustavo Zambonin}
   \vfill
 \end{frame}
