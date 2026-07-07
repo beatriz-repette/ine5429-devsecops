@@ -6,10 +6,13 @@ import br.ufsc.labrec.poc.ac.ca.CAKeyMaterial;
 import br.ufsc.ref.core.application.AtoComOtc;
 import br.ufsc.ref.core.application.AtoSubmissionService;
 import br.ufsc.ref.core.application.DadosDoAto;
+import br.ufsc.ref.core.application.ParticipanteInput;
 import br.ufsc.ref.core.domain.model.AtoRegistral;
+import br.ufsc.ref.core.domain.model.ParticipanteAto;
 import br.ufsc.ref.core.domain.model.Serventia;
 import br.ufsc.ref.core.domain.model.TrilhaAuditoria;
 import br.ufsc.ref.core.domain.repository.AtoRegistralRepository;
+import br.ufsc.ref.core.domain.repository.ParticipanteAtoRepository;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
 import br.ufsc.ref.core.domain.repository.TrilhaAuditoriaRepository;
 import org.bouncycastle.asn1.ASN1OctetString;
@@ -52,6 +55,7 @@ class AtoSubmissionServiceIT {
     @Autowired AtoRegistralRepository atoRepository;
     @Autowired ServentiaRepository serventiaRepository;
     @Autowired TrilhaAuditoriaRepository trilhaAuditoriaRepository;
+    @Autowired ParticipanteAtoRepository participanteAtoRepository;
     @Autowired CAKeyMaterial caKeyMaterial;
 
     private UUID serventiaId;
@@ -76,7 +80,13 @@ class AtoSubmissionServiceIT {
                 "01",
                 "001",
                 LocalDate.of(2024, 6, 9),
-                "12345678901"
+                "12345678901",
+                List.of(
+                        new ParticipanteInput("REGISTRADO", "Ana Registrada", "11111111111",
+                                LocalDate.of(2024, 6, 9)),
+                        new ParticipanteInput("MAE", "Maria Mãe", "22222222222",
+                                LocalDate.of(1990, 1, 1))
+                )
         );
 
         AtoComOtc resultado = submissionService.submeter(dados);
@@ -129,5 +139,24 @@ class AtoSubmissionServiceIT {
         byte[] fingerprintEsperado = MessageDigest.getInstance("SHA-256").digest(certDer);
         assertThat(ato.getOtcFingerprint())
                 .isEqualTo(HexFormat.of().formatHex(fingerprintEsperado));
+
+        // (f) os participantes informados foram gravados em participantes_atos
+        List<ParticipanteAto> participantes =
+                participanteAtoRepository.findByAtoId(ato.getId());
+        assertThat(participantes)
+                .extracting(ParticipanteAto::getPapel)
+                .containsExactlyInAnyOrder("REGISTRADO", "MAE");
+
+        // (g) o blob canônico foi persistido e reproduz o hash embutido no OTC —
+        //     prova de que o certificado vincula o conteúdo do ato, não só a posição
+        byte[] blob = ato.getOtcDocCanonical();
+        assertThat(blob).as("blob canônico persistido").isNotNull().isNotEmpty();
+        byte[] hashDoBlob = MessageDigest.getInstance("SHA-256").digest(blob);
+        assertThat(HexFormat.of().formatHex(hashDoBlob))
+                .as("SHA-256 do blob persistido deve reproduzir o docHash do OTC")
+                .isEqualTo(ato.getOtcDocHash());
+        // e o CPF de um participante deve aparecer no blob (conteúdo, não só metadados)
+        assertThat(new String(blob, java.nio.charset.StandardCharsets.UTF_8))
+                .contains("22222222222");
     }
 }

@@ -3,6 +3,7 @@ package br.ufsc.ref.benchmark;
 import br.ufsc.ref.core.RefCoreApplication;
 import br.ufsc.ref.core.application.AtoSubmissionService;
 import br.ufsc.ref.core.application.DadosDoAto;
+import br.ufsc.ref.core.application.ParticipanteInput;
 import br.ufsc.ref.core.domain.model.Serventia;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -124,7 +125,12 @@ public final class P3DatabaseBenchmark {
                 String.valueOf(seq),     // folha (VARCHAR(10))
                 String.valueOf(seq),     // termo (VARCHAR(10))
                 LocalDate.of(2024, 6, 9),
-                "12345678901");
+                "12345678901",
+                List.of(
+                        new ParticipanteInput("REGISTRADO", "Registrado Bench", "11111111111",
+                                LocalDate.of(2024, 6, 9)),
+                        new ParticipanteInput("MAE", "Mãe Bench", "22222222222",
+                                LocalDate.of(1990, 1, 1))));
         svc.submeter(dados);
     }
 

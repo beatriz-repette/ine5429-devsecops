@@ -7,10 +7,13 @@ import br.ufsc.labrec.poc.ac.issuer.OTCIssuanceException;
 import br.ufsc.labrec.poc.ac.issuer.OTCIssueRequest;
 import br.ufsc.labrec.poc.ac.issuer.OTCIssuer;
 import br.ufsc.ref.core.domain.model.AtoRegistral;
+import br.ufsc.ref.core.domain.model.ParticipanteAto;
+import br.ufsc.ref.core.domain.model.Pessoa;
 import br.ufsc.ref.core.domain.model.Serventia;
 import br.ufsc.ref.core.domain.repository.AtoRegistralRepository;
+import br.ufsc.ref.core.domain.repository.ParticipanteAtoRepository;
+import br.ufsc.ref.core.domain.repository.PessoaRepository;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -27,7 +30,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.HexFormat;
-import java.util.TreeMap;
 
 @Service
 public class AtoSubmissionService {
@@ -44,33 +46,32 @@ public class AtoSubmissionService {
     private final CAKeyMaterial caKeyMaterial;
     private final AtoRegistralRepository atoRepository;
     private final ServentiaRepository serventiaRepository;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final PessoaRepository pessoaRepository;
+    private final ParticipanteAtoRepository participanteAtoRepository;
 
     public AtoSubmissionService(OTCIssuer otcIssuer,
                                 CAKeyMaterial caKeyMaterial,
                                 AtoRegistralRepository atoRepository,
-                                ServentiaRepository serventiaRepository) {
+                                ServentiaRepository serventiaRepository,
+                                PessoaRepository pessoaRepository,
+                                ParticipanteAtoRepository participanteAtoRepository) {
         this.otcIssuer = otcIssuer;
         this.caKeyMaterial = caKeyMaterial;
         this.atoRepository = atoRepository;
         this.serventiaRepository = serventiaRepository;
+        this.pessoaRepository = pessoaRepository;
+        this.participanteAtoRepository = participanteAtoRepository;
     }
 
     @Transactional
     public AtoComOtc submeter(DadosDoAto dados) {
-        try {
-            // Passo 1: serialização canônica (TreeMap garante ordem alfabética das chaves)
-            // [REVISAR-BEATRIZ] Formato das chaves e inclusão de participantes a revisar
-            var canonical = new TreeMap<String, Object>();
-            canonical.put("dataAto", dados.dataAto().toString());
-            canonical.put("folha", dados.folha());
-            canonical.put("livro", dados.livro());
-            canonical.put("operadorCpf", dados.operadorCpf());
-            canonical.put("serventiaId", dados.serventiaId().toString().toLowerCase());
-            canonical.put("termo", dados.termo());
-            canonical.put("tipoAto", dados.tipoAto());
+        // Passo 0: validar participantes contra o modelo do tipo de ato
+        ModeloParticipantes.validar(dados.tipoAto(), dados.participantes());
 
-            byte[] canonicalJson = objectMapper.writeValueAsBytes(canonical);
+        try {
+            // Passo 1: serialização canônica determinística do ato + participantes.
+            // Chaves em ordem alfabética; participantes ordenados por (papel, nome, cpf).
+            byte[] canonicalJson = CanonicalAto.toBytes(dados);
 
             // Passo 2: SHA-256 da serialização
             byte[] docHash = MessageDigest.getInstance("SHA-256").digest(canonicalJson);
@@ -133,9 +134,27 @@ public class AtoSubmissionService {
             ato.setOtcFingerprint(fingerprint);
             ato.setOtcDocHash(docHashHex);
             ato.setOtcSubjectDn(certSubjectDn);
+            // blob exato que foi hasheado, para reprodução do hash por verificadores externos
+            ato.setOtcDocCanonical(canonicalJson);
             ato.setOtcEmitidoEm(OffsetDateTime.now(ZoneOffset.UTC));
 
             AtoRegistral persistido = atoRepository.saveAndFlush(ato);
+
+            // Passo 9b: popular participantes_atos (mesmos participantes que entraram no hash)
+            for (ParticipanteInput p : dados.participantes()) {
+                Pessoa pessoa = pessoaRepository.findByCpf(p.cpf()).orElseGet(() -> {
+                    Pessoa nova = new Pessoa();
+                    nova.setNome(p.nome());
+                    nova.setCpf(p.cpf());
+                    nova.setDataNascimento(p.dataNascimento());
+                    return pessoaRepository.save(nova);
+                });
+                ParticipanteAto participacao = new ParticipanteAto();
+                participacao.setAto(persistido);
+                participacao.setPessoa(pessoa);
+                participacao.setPapel(p.papel());
+                participanteAtoRepository.save(participacao);
+            }
 
             // Passo 10: trigger de hash chain propaga para trilha_auditoria automaticamente
 

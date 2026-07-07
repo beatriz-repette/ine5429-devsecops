@@ -3,7 +3,9 @@ package br.ufsc.ref.benchmark;
 import br.ufsc.ref.core.RefCoreApplication;
 import br.ufsc.ref.core.application.AtoComOtc;
 import br.ufsc.ref.core.application.AtoSubmissionService;
+import br.ufsc.ref.core.application.CanonicalAto;
 import br.ufsc.ref.core.application.DadosDoAto;
+import br.ufsc.ref.core.application.ParticipanteInput;
 import br.ufsc.ref.core.domain.model.AtoRegistral;
 import br.ufsc.ref.core.domain.model.Averbacao;
 import br.ufsc.ref.core.domain.model.Serventia;
@@ -29,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -153,21 +154,19 @@ public final class DemoIntegrada {
 
             // ── Passo 2: serialização canônica e hash ────────────────────────
             passo("2", "Serialização canônica e cálculo do hash");
-            ObjectMapper mapper = new ObjectMapper();
-            var canonical = new TreeMap<String, Object>();
-            canonical.put("dataAto",     "2024-06-09");
-            canonical.put("folha",       "100");
-            canonical.put("livro",       "A");
-            canonical.put("operadorCpf", "12345678901");
-            canonical.put("serventiaId", serventiaId.toString().toLowerCase());
-            canonical.put("termo",       "001");
-            canonical.put("tipoAto",     tipoAto);
 
-            String canonicalJson = mapper.writerWithDefaultPrettyPrinter()
-                    .writeValueAsString(canonical);
+            List<ParticipanteInput> participantes = participantesPara(tipoAto);
+            DadosDoAto dados = new DadosDoAto(
+                    serventiaId, tipoAto, "A", "100", "001",
+                    LocalDate.of(2024, 6, 9), "12345678901", participantes);
+
+            String canonicalJson = CanonicalAto.toPrettyString(dados);
             byte[] docHash = MessageDigest.getInstance("SHA-256")
-                    .digest(mapper.writeValueAsBytes(canonical));
+                    .digest(CanonicalAto.toBytes(dados));
 
+            System.out.println("  O ato e seus " + participantes.size() + " participantes são");
+            System.out.println("  serializados de forma determinística; o SHA-256 desse blob");
+            System.out.println("  (metadados + participantes) é o que será embutido no OTC.\n");
             System.out.println("  JSON canônico:\n");
             for (String line : canonicalJson.split("\n"))
                 System.out.println("    " + line);
@@ -179,9 +178,6 @@ public final class DemoIntegrada {
             passo("3", "Emissão do OTC e persistência");
             System.out.println("  Gerando par de chaves Ed25519 efêmero...");
 
-            DadosDoAto dados = new DadosDoAto(
-                    serventiaId, tipoAto, "A", "100", "001",
-                    LocalDate.of(2024, 6, 9), "12345678901");
             AtoComOtc resultado = svc.submeter(dados);
             AtoRegistral ato = resultado.ato();
 
@@ -244,6 +240,33 @@ public final class DemoIntegrada {
         } finally {
             ctx.close();
         }
+    }
+
+    /** Participantes plausíveis por tipo de ato, conforme o modelo exigido. */
+    private static List<ParticipanteInput> participantesPara(String tipo) {
+        LocalDate nasc = LocalDate.of(1990, 3, 15);
+        return switch (tipo) {
+            case "NASCIMENTO" -> List.of(
+                    new ParticipanteInput("REGISTRADO", "Beatriz Alves Souza", "10120230034",
+                            LocalDate.of(2024, 6, 9)),
+                    new ParticipanteInput("MAE", "Carla Alves Souza", "20230034051", nasc),
+                    new ParticipanteInput("PAI", "Diego Ramos Souza", "30340051062", nasc));
+            case "CASAMENTO" -> List.of(
+                    new ParticipanteInput("CONJUGE_1", "Eduardo Lima Costa", "40450062073", nasc),
+                    new ParticipanteInput("CONJUGE_2", "Fernanda Dias Costa", "50560073084", nasc));
+            case "OBITO" -> List.of(
+                    new ParticipanteInput("FALECIDO", "Gabriel Nunes Prado", "60670084095",
+                            LocalDate.of(1940, 2, 20)));
+            case "RECONHECIMENTO_FILIACAO" -> List.of(
+                    new ParticipanteInput("REGISTRADO", "Helena Prado Reis", "70780095106",
+                            LocalDate.of(2015, 8, 1)),
+                    new ParticipanteInput("PAI", "Igor Prado Reis", "80890106117", nasc));
+            case "ADOCAO" -> List.of(
+                    new ParticipanteInput("REGISTRADO", "João Vieira Melo", "90900117128",
+                            LocalDate.of(2018, 11, 5)),
+                    new ParticipanteInput("PAI", "Lucas Vieira Melo", "10010128139", nasc));
+            default -> throw new IllegalArgumentException("Tipo sem participantes de demo: " + tipo);
+        };
     }
 
     private static void passo(String n, String titulo) {

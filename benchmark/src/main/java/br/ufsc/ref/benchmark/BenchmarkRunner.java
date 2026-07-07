@@ -7,7 +7,9 @@ import br.ufsc.labrec.poc.ac.ca.CASetup;
 import br.ufsc.labrec.poc.ac.issuer.BCOTCIssuer;
 import br.ufsc.labrec.poc.ac.issuer.OTCIssueRequest;
 import br.ufsc.labrec.poc.ac.issuer.OTCIssuer;
+import br.ufsc.ref.core.application.CanonicalAto;
 import br.ufsc.ref.core.application.DadosDoAto;
+import br.ufsc.ref.core.application.ParticipanteInput;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
@@ -356,7 +358,12 @@ public final class BenchmarkRunner {
 
         DadosDoAto dados = new DadosDoAto(
                 UUID.randomUUID(), "NASCIMENTO", "A", "01", "001",
-                LocalDate.of(2024, 6, 9), "12345678901");
+                LocalDate.of(2024, 6, 9), "12345678901",
+                List.of(
+                        new ParticipanteInput("REGISTRADO", "Registrado Bench", "11111111111",
+                                LocalDate.of(2024, 6, 9)),
+                        new ParticipanteInput("MAE", "Mãe Bench", "22222222222",
+                                LocalDate.of(1990, 1, 1))));
 
         List<P3Stat> stats = new ArrayList<>();
 
@@ -402,16 +409,8 @@ public final class BenchmarkRunner {
     private static void otcFlow(DadosDoAto dados, KeyPair fixedPair,
                                 OTCIssuer issuer, CAKeyMaterial ca,
                                 ObjectMapper mapper) throws Exception {
-        // Passo 1: serialização canônica (TreeMap → ordem alfabética das chaves)
-        var canonical = new TreeMap<String, Object>();
-        canonical.put("dataAto", dados.dataAto().toString());
-        canonical.put("folha", dados.folha());
-        canonical.put("livro", dados.livro());
-        canonical.put("operadorCpf", dados.operadorCpf());
-        canonical.put("serventiaId", dados.serventiaId().toString().toLowerCase());
-        canonical.put("termo", dados.termo());
-        canonical.put("tipoAto", dados.tipoAto());
-        byte[] canonicalJson = mapper.writeValueAsBytes(canonical);
+        // Passo 1: serialização canônica determinística (mesma rotina do serviço)
+        byte[] canonicalJson = CanonicalAto.toBytes(dados);
 
         // Passo 2: SHA-256
         byte[] docHash = MessageDigest.getInstance("SHA-256").digest(canonicalJson);

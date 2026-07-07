@@ -61,6 +61,9 @@ public class AtoRegistral {
     @Column(name = "otc_subject_dn")
     private String otcSubjectDn;
 
+    @Column(name = "otc_doc_canonical")
+    private byte[] otcDocCanonical;
+
     @Column(name = "otc_emitido_em", nullable = false)
     private OffsetDateTime otcEmitidoEm;
 
@@ -112,6 +115,9 @@ public class AtoRegistral {
 
     public String getOtcSubjectDn() { return otcSubjectDn; }
     public void setOtcSubjectDn(String otcSubjectDn) { this.otcSubjectDn = otcSubjectDn; }
+
+    public byte[] getOtcDocCanonical() { return otcDocCanonical; }
+    public void setOtcDocCanonical(byte[] otcDocCanonical) { this.otcDocCanonical = otcDocCanonical; }
 
     public OffsetDateTime getOtcEmitidoEm() { return otcEmitidoEm; }
     public void setOtcEmitidoEm(OffsetDateTime otcEmitidoEm) { this.otcEmitidoEm = otcEmitidoEm; }
