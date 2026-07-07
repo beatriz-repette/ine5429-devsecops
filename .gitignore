@@ -6,3 +6,16 @@ target/
 # IntelliJ IDEA — configuração local, não versionada
 .idea/
 *.iml
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.bcf
+*.bbl
+*.blg
+*.run.xml
+*.vrb
