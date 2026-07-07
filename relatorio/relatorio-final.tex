@@ -347,8 +347,9 @@ O escopo da solução abrange:
     \texttt{OneTimeCertificateHash}, incluindo a AC raiz autoassinada.
     \item{} Banco imutável em PostgreSQL com gatilhos de bloqueio de
     \texttt{UPDATE}/\texttt{DELETE} e cadeia de hash de auditoria por serventia.
-    \item{} Integração ato $\rightarrow$ OTC: serialização canônica, hash,
-    emissão, verificação e gravação com trilha automática.
+    \item{} Integração ato $\rightarrow$ OTC: serialização canônica determinística
+    do ato e de seus participantes, hash, emissão, verificação e gravação da
+    pré-imagem e dos participantes, com trilha automática.
     \item{} Classificador de risco de averbações em quatro classes, exposto como
     serviço HTTP.
     \item{} Benchmark de desempenho criptográfico em três cenários e demonstração
@@ -359,14 +360,17 @@ Não fazem parte do escopo atual:
 \begin{itemize}
     \item{} API REST pública, autenticação por JWT e TLS entre componentes
     (rodam no mesmo processo nesta PoC).
-    \item{} Persistência do documento canônico exato, integração com HSM físico
-    (Kryptus) e treino do classificador com corpus real rotulado.
+    \item{} Integração com HSM físico (Kryptus) e treino do classificador com
+    corpus real rotulado.
 \end{itemize}
 
 \subsection{Requisitos Funcionais}
 \begin{enumerate}
     \item{} Emitir um certificado X.509 distinto por ato, vinculado ao hash
-    SHA-256 do documento serializado.
+    SHA-256 de uma serialização canônica determinística que inclui tanto os
+    metadados quanto os participantes do ato.
+    \item{} Persistir a pré-imagem canônica exata e os participantes de cada ato,
+    de modo que o hash do certificado seja reproduzível por um verificador externo.
     \item{} Bloquear qualquer alteração ou remoção de registros já gravados.
     \item{} Gerar, a cada ato, um evento de auditoria encadeado por hash.
     \item{} Classificar o texto de uma averbação e devolver a classe de risco com
@@ -443,11 +447,13 @@ integraram. Cada módulo tem testes ou medições próprias antes da composiçã
     \item \textbf{Emissor de OTCs (ac-otc)} --- AC raiz Ed25519 autoassinada,
     extensão ASN.1 \texttt{OneTimeCertificateHash}, emissão X.509 com Bouncy Castle
     e abstração \texttt{KeyProvider} para custódia da chave.
-    \item \textbf{Banco imutável (ref-core)} --- modelo de dados, seis migrations
+    \item \textbf{Banco imutável (ref-core)} --- modelo de dados, sete migrations
     Flyway, gatilhos de imutabilidade e cadeia de hash, testes de integração com
     Testcontainers.
     \item \textbf{Integração ato $\rightarrow$ OTC} --- \texttt{AtoSubmissionService}:
-    serialização canônica, hash, emissão, verificação e gravação com trilha.
+    validação do modelo de participantes por tipo de ato, serialização canônica
+    determinística (ato + participantes), hash, emissão, verificação, gravação da
+    pré-imagem e dos participantes, com trilha.
     \item \textbf{Classificador de IA} --- dataset sintético, pipeline TF-IDF +
     Random Forest, \emph{feature} de distância de edição e três iterações de modelo.
     \item \textbf{Benchmark e demonstração} --- medição em três cenários e
@@ -597,7 +603,7 @@ em PostgreSQL e a trilha de auditoria gravada pelo gatilho.
         \midrule
         OTC-D (cripto)     & 0,418 & 0,376 & 0,585 & 0,979 & 2.395 \\
         OTC-B (cripto)     & 0,562 & 0,522 & 0,642 & 0,868 & 1.779 \\
-        OTC-D (com banco)  & 3,251 & 3,201 & 4,214 & 4,643 & 308 \\
+        OTC-D (com banco)  & 15,591 & 14,856 & 22,077 & 27,764 & 64 \\
         \bottomrule
     \end{tabular}
     \label{tab:p3}
@@ -607,10 +613,15 @@ Na parte criptográfica, as duas estratégias ficam abaixo de 0,6\,ms por ato. C
 Ed25519, a pré-geração (OTC-B) não traz ganho mensurável --- nesta execução veio
 até um pouco mais lenta, dentro do ruído de medição --- porque a geração de chave
 já é barata. A vantagem da OTC-B aparece quando o KEYGEN é caro, como no RSA, onde
-ela separa o viável do inviável. Com persistência, o tempo sobe para 3,251\,ms em
-média (cerca de 308 atos por segundo): a gravação no banco e o gatilho de hash
-dominam a latência, não a criptografia. Mesmo assim, 308 atos por segundo em uma
-única \emph{thread} cobre com folga o volume de uma serventia. As
+ela separa o viável do inviável. Com persistência, o tempo sobe para 15,591\,ms em
+média (cerca de 64 atos por segundo): a gravação no banco e o gatilho de hash
+dominam a latência, não a criptografia. Esse fluxo persiste não só o ato, mas
+também a pré-imagem canônica e cada participante --- para cada ato há a busca ou
+criação da \texttt{pessoa} e a inserção do vínculo em \texttt{participantes\_atos},
+além do gatilho de auditoria ---, o que multiplica o número de \emph{statements}
+por ato e explica por que a latência é da ordem de dezenas de milissegundos, e não
+de poucos. Ainda assim, 64 atos por segundo em uma única \emph{thread} cobrem com
+folga o volume de uma serventia, cujo movimento se mede em atos por dia. As
 Figuras~\ref{fig:p3} e~\ref{fig:p3db} mostram a comparação.
 
 \begin{figure}[H]
@@ -728,8 +739,9 @@ números próprios: a geração de chave é cerca de quatro ordens de grandeza m
 barata que a do RSA-3072, e o fluxo criptográfico de um ato custa menos de
 0,6\,ms. A equivalência da cadeia de hash entre PostgreSQL e Java é verificada em
 teste de integração. O classificador chegou a 99,19\% de acurácia com recall de
-100\% na classe suspeita. O que ficou aquém foi deliberado e está no escopo
-excluído: TLS, autenticação e persistência do documento canônico.
+100\% na classe suspeita. O documento canônico passou a incluir os participantes
+e a pré-imagem exata é persistida (ver Limitações de Segurança). O que ficou aquém
+foi deliberado e está no escopo excluído: TLS e autenticação entre componentes.
 
 \subsection{Limitações Identificadas}
 
@@ -739,29 +751,45 @@ se transfere automaticamente para averbações reais, que têm ruído, abreviaç
 variação regional que o dataset não captura. O benchmark de ponta a ponta rodou em
 uma única \emph{thread}, contra um PostgreSQL local em container, sem rede real nem
 concorrência; os números absolutos mudam sob carga, embora a conclusão qualitativa
-(a persistência domina a latência, não a criptografia) deva se manter.
+(a persistência domina a latência, não a criptografia) deva se manter. Além disso,
+o cenário P3 mede a criptografia \emph{em memória} com Bouncy Castle: como esta
+versão do SoftHSM2 não expõe Ed25519 via PKCS\#11, o fluxo de ponta a ponta não foi
+medido com a chave em custódia de hardware. Os tempos de P3 são, portanto, um piso
+sem o custo do HSM. O P2 dá a ordem de grandeza desse custo: para ECDSA-P256, a
+geração de chave via SoftHSM2 acrescentou +47\% sobre a memória; um HSM físico
+tende a somar ainda a latência de transporte. Medir P3 com ECDSA-P256 sob PKCS\#11
+para quantificar esse acréscimo fica como trabalho futuro.
 
-\subsubsection{Limitações de Segurança}
-A questão do \textbf{documento canônico}, levantada pelo tutor, é a limitação de
-segurança mais relevante e tem duas faces. A primeira é que a PoC calcula o hash
-sobre uma serialização canônica do ato (JSON ordenado por chave), mas não persiste
-o \emph{blob} exato que foi hasheado. Um verificador que aceite mais de uma
-reconstrução do ato passa a aceitar mais de uma pré-imagem válida para o mesmo
-vínculo, o que abre espaço para pré-computação de hashes convenientes. A segunda,
-mais fundamental, é que o JSON canônico contém apenas os metadados estruturais do
-ato --- livro, folha, termo, tipo, operador, serventia e data --- mas não o
-\textbf{conteúdo}: nomes, CPFs e demais dados dos participantes que ficam na tabela
-\texttt{participantes\_atos}. O hash embutido no certificado é portanto uma
-impressão digital da posição do ato no registro, não do seu conteúdo. Em produção,
-o documento canônico deveria incluir todos os participantes (REGISTRADO, mãe, pai,
-cônjuges, testemunhas, conforme o tipo de ato), ser serializado de forma
-determinística e persistido junto ao ato para que qualquer verificador externo
-consiga reproduzir o hash anos depois. Ambas as lacunas ficaram fora do escopo
-desta PoC por implicarem a definição formal do modelo de participantes para cada
-tipo de ato, ampliando substancialmente o escopo de implementação. O TLS interno também foi
-omitido: como ac-otc roda como biblioteca dentro do ref-core, os componentes
-compartilham processo; o TLS passa a fazer sentido ao separá-los em
-microsserviços.
+\subsubsection{Documento Canônico com Conteúdo (lacuna fechada)}
+A questão do \textbf{documento canônico}, levantada pelo tutor, era a limitação de
+segurança mais relevante e tinha duas faces, ambas fechadas nesta iteração. A
+primeira era que a PoC calculava o hash sobre uma serialização canônica do ato,
+mas não persistia o \emph{blob} exato que fora hasheado: um verificador que
+aceitasse mais de uma reconstrução do ato aceitaria mais de uma pré-imagem válida
+para o mesmo vínculo, abrindo espaço para pré-computação de hashes convenientes.
+A segunda, mais fundamental, era que o JSON canônico continha apenas os metadados
+estruturais do ato --- livro, folha, termo, tipo, operador, serventia e data ---
+mas não o \textbf{conteúdo}: nomes, CPFs e demais dados dos participantes, que
+ficavam apenas em \texttt{participantes\_atos}. O hash embutido no certificado era,
+portanto, uma impressão digital da \emph{posição} do ato no registro, não do seu
+conteúdo.
+
+Nesta versão, o fluxo de submissão passou a: (i) definir um modelo de participantes
+por tipo de ato (NASCIMENTO exige REGISTRADO e mãe; CASAMENTO, os dois cônjuges;
+ÓBITO, o falecido; e assim por diante), validado antes da emissão; (ii) serializar
+os participantes de forma determinística (ordenados por papel, nome e CPF) dentro
+do mesmo JSON canônico que é hasheado; (iii) popular \texttt{participantes\_atos}
+no próprio \texttt{AtoSubmissionService}; e (iv) persistir a pré-imagem exata numa
+coluna \texttt{otc\_doc\_canonical}. Com isso, o hash do certificado é uma
+impressão digital do \emph{conteúdo} completo do ato, e o teste de integração
+comprova que o SHA-256 recomputado sobre o \emph{blob} persistido --- tanto em Java
+quanto em SQL, via \texttt{pgcrypto} --- reproduz o valor embutido no OTC. Resta,
+como refinamento, fixar uma especificação de canonicalização \emph{versionada} do
+documento, para blindar a compatibilidade da verificação ao longo do tempo.
+
+O TLS interno permanece omitido: como ac-otc roda como biblioteca dentro do
+ref-core, os componentes compartilham processo; o TLS passa a fazer sentido ao
+separá-los em microsserviços.
 
 \subsection{Comparação com o Estado da Arte}
 O artigo de Mayr et al.~\cite{mayr2024otc} mede a geração de chave RSA-3072 em
@@ -812,7 +840,11 @@ coerente para o registro civil eletrônico federado.
     grandeza mais barata que a do RSA-3072 (cerca de 404\,ms), o que torna a
     emissão por operação praticável.
     \item{} O fluxo criptográfico de um ato custa menos de 0,6\,ms; com
-    persistência, cerca de 3,25\,ms (308 atos/s), dominado pelo banco.
+    persistência do ato, dos participantes e da pré-imagem, cerca de 15,6\,ms
+    (64 atos/s), dominado pelo banco.
+    \item{} O hash do certificado vincula o \emph{conteúdo} do ato --- metadados e
+    participantes ---, e a pré-imagem persistida permite reproduzir o SHA-256
+    embutido no OTC de forma independente, em Java e em SQL.
     \item{} A imutabilidade vale no banco, via gatilhos, e a cadeia de hash é
     verificável de forma independente em Java e em SQL.
     \item{} O classificador v3 atinge 99,19\% de acurácia e recall de 100\% na
@@ -833,13 +865,13 @@ coerente para o registro civil eletrônico federado.
 
 \subsubsection{Curto Prazo (3--6 meses)}
 \begin{itemize}
-    \item{} Incluir os participantes do ato (REGISTRADO, mãe, pai, cônjuges,
-    testemunhas) no JSON canônico, popular a tabela \texttt{participantes\_atos}
-    no fluxo de submissão e persistir o \emph{blob} exato que foi hasheado ---
-    tornando o hash do certificado uma impressão digital do conteúdo completo do
-    ato, não apenas de seus metadados estruturais.
-    \item{} Fixar uma regra de serialização canônica versionada para o documento,
-    fechando a brecha de pré-computação por reconstruções alternativas.
+    \item{} Fixar uma regra de serialização canônica \emph{versionada} para o
+    documento --- agora que os participantes já entram no hash e a pré-imagem é
+    persistida ---, blindando a compatibilidade da verificação ao longo do tempo.
+    \item{} Estender o benchmark P3 a ECDSA-P256 sob SoftHSM2 (PKCS\#11) para
+    medir o fluxo de ponta a ponta com a chave em custódia de hardware e quantificar
+    o \emph{overhead} de HSM, hoje apenas estimado a partir do P2 (+47\% na geração
+    de chave).
     \item{} Treinar o classificador com um corpus real de averbações rotulado por
     especialistas em direito registral.
 \end{itemize}
@@ -861,8 +893,9 @@ coerente para o registro civil eletrônico federado.
 \end{itemize}
 
 \subsection{Recomendações}
-Quem for expandir este trabalho deve tratar a persistência do documento canônico
-como prioridade de segurança, antes de qualquer ganho de desempenho. O Ed25519
+Quem for expandir este trabalho deve consolidar o vínculo de conteúdo já
+implementado com uma especificação de canonicalização versionada, tratando-a como
+prioridade de segurança antes de qualquer ganho de desempenho. O Ed25519
 deve ser o padrão de assinatura. E o classificador deve ser mantido como camada de
 triagem com revisão humana obrigatória na classe suspeita, nunca como autoridade
 final de decisão.
@@ -915,9 +948,10 @@ total. A PoC trata dados pessoais do registro civil e tem lacunas conhecidas.
     Lacuna: não há autenticação nem autorização por papel implementadas.
 
     \item \textbf{Integridade e Reprodutibilidade} \\
-    Atendimento: sim --- cadeia de hash com cross-check independente e ambiente
-    todo containerizado, reprodutível com um comando. \\
-    Lacuna: o documento canônico exato não é persistido (ver
+    Atendimento: sim --- cadeia de hash com cross-check independente; a pré-imagem
+    canônica (ato + participantes) é persistida e o hash do OTC é reproduzível em
+    Java e em SQL; ambiente todo containerizado, reprodutível com um comando. \\
+    Lacuna: falta versionar a regra de canonicalização do documento (ver
     Seção~\ref{sec:discussao}).
 
     \item \textbf{Proteções Técnicas} \\
@@ -946,8 +980,8 @@ total. A PoC trata dados pessoais do registro civil e tem lacunas conhecidas.
 
 \subsection{Ações Necessárias para Maturidade em Produção}
 \begin{itemize}
-    \item{} Persistir o documento canônico exato e versionar a regra de
-    serialização.
+    \item{} Versionar a regra de serialização canônica do documento (a pré-imagem
+    já é persistida) e medir o fluxo com HSM (ECDSA-P256 sob PKCS\#11).
     \item{} Adicionar TLS, autenticação por papel e criptografia em repouso.
     \item{} Retreinar o classificador com corpus real e auditar viés por região e
     tipo de ato.
@@ -1004,12 +1038,14 @@ ia/                           pipeline de treino do classificador (Python)
 `-- resultados/               classification_report_v*.txt + graficos
 \end{verbatim}
 
-O banco usa seis migrations Flyway: V001 cria \texttt{serventias} e
+O banco usa sete migrations Flyway: V001 cria \texttt{serventias} e
 \texttt{pessoas}; V002 cria \texttt{atos\_registrais}, \texttt{participantes\_atos}
 e \texttt{averbacoes}; V003 cria \texttt{trilha\_auditoria} e os gatilhos de
 imutabilidade; V004 cria o gatilho de cadeia de hash (extensão \texttt{pgcrypto});
 V005 cria \texttt{nin\_blocos}; V006 adiciona as colunas de OTC em
-\texttt{atos\_registrais}. A cadeia de hash segue a fórmula
+\texttt{atos\_registrais}; V007 adiciona a coluna \texttt{otc\_doc\_canonical},
+que guarda a pré-imagem exata (ato + participantes) sobre a qual o SHA-256 do OTC
+é calculado. A cadeia de hash segue a fórmula
 
 \begin{verbatim}
 hash_atual = SHA256(hash_anterior | operacao | operador_cpf
