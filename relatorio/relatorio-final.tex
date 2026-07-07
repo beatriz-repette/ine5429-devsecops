@@ -247,26 +247,26 @@ exatamente o par ``Anna $\rightarrow$ Ana'' (trivial) contra
 de edição oposta.
 
 \subsection{Explicabilidade em Modelos de IA}
-A explicabilidade aqui não é acessório: um operador de cartório precisa entender
-por que uma averbação foi sinalizada. O Random Forest expõe a importância de cada
+A explicabilidade importa: um operador de cartório precisa entender por que uma
+averbação foi sinalizada. O Random Forest expõe a importância de cada
 \emph{feature}, e o serviço de IA da PoC traduz isso em uma resposta direta. Para
 cada texto classificado, o sistema retorna a classe, a probabilidade de cada
 classe e os cinco termos de maior peso TF-IDF naquele texto --- uma explicação
-local barata, no espírito de métodos como o LIME~\cite{ribeiro2016lime}, mas
+local simples, parecida com a de métodos como o LIME~\cite{ribeiro2016lime}, mas
 obtida diretamente do modelo. Essa explicação permite que o operador confirme se
 o motivo da sinalização faz sentido antes de escalar para revisão humana.
 
 \subsection{Segurança e Privacidade em Sistemas de IA}
 A PoC trata dados do registro civil --- nome, CPF, data de nascimento, filiação
 --- que são dados pessoais sob a LGPD~\cite{lgpd2018}, alguns sensíveis. A
-superfície de risco tem duas faces: a do sistema criptográfico e a do
+superfície de risco está em duas frentes: a do sistema criptográfico e a do
 classificador.
 
 \subsubsection{Ataques Adversariais}
 Um classificador de texto pode ser enganado por entradas construídas. No contexto
 de averbações, um operador mal-intencionado poderia redigir uma alteração de fundo
 com a estrutura linguística de uma correção trivial para escapar da sinalização
---- por exemplo, vestir uma troca de filiação com vocabulário de erro de
+--- por exemplo, descrever uma troca de filiação como se fosse um erro de
 digitação. A \emph{feature} de distância de edição reduz parte desse espaço,
 porque mede a relação entre os termos e não só as palavras presentes. Ainda
 assim, o classificador é uma camada de triagem, não uma barreira: a decisão final
@@ -294,7 +294,7 @@ reduz o risco de discriminação direta.
     gravou o dado.
     \item \textbf{Triagem semântica de averbações} --- a literatura de OTC trata
     integridade do conteúdo após a assinatura, mas não avalia o risco do conteúdo
-    antes do registro; o classificador preenche essa lacuna como camada ortogonal.
+    antes do registro; o classificador preenche essa lacuna como camada complementar.
 \end{enumerate}
 
 % ==============================================================
@@ -303,8 +303,7 @@ reduz o risco de discriminação direta.
 \section{Objetivos e Métricas de Sucesso}
 \label{sec:objetivos}
 
-O sucesso da PoC é medido por números concretos, não por impressão. Cada objetivo
-tem uma métrica associada e um critério.
+Cada objetivo da PoC tem uma métrica e um critério de sucesso.
 
 \subsection{Objetivos do Estudo}
 \begin{itemize}
@@ -759,36 +758,26 @@ geração de chave via SoftHSM2 acrescentou +47\% sobre a memória; um HSM físi
 tende a somar ainda a latência de transporte. Medir P3 com ECDSA-P256 sob PKCS\#11
 para quantificar esse acréscimo fica como trabalho futuro.
 
-\subsubsection{Documento Canônico com Conteúdo (lacuna fechada)}
-A questão do \textbf{documento canônico}, levantada pelo tutor, era a limitação de
-segurança mais relevante e tinha duas faces, ambas fechadas nesta versão. A
-primeira era que a PoC calculava o hash sobre uma serialização canônica do ato,
-mas não persistia o \emph{blob} exato que fora hasheado: um verificador que
-aceitasse mais de uma reconstrução do ato aceitaria mais de uma pré-imagem válida
-para o mesmo vínculo, abrindo espaço para pré-computação de hashes convenientes.
-A segunda, mais fundamental, era que o JSON canônico continha apenas os metadados
-estruturais do ato --- livro, folha, termo, tipo, operador, serventia e data ---
-mas não o \textbf{conteúdo}: nomes, CPFs e demais dados dos participantes, que
-ficavam apenas em \texttt{participantes\_atos}. O hash embutido no certificado era,
-portanto, uma impressão digital da \emph{posição} do ato no registro, não do seu
-conteúdo.
+\subsubsection{Documento Canônico}
+O hash do OTC é calculado sobre uma serialização canônica do ato. O desenho tinha
+duas fragilidades, corrigidas nesta versão.
 
-Nesta versão, o fluxo de submissão passou a: (i) definir um modelo de participantes
-por tipo de ato (NASCIMENTO exige REGISTRADO e mãe; CASAMENTO, os dois cônjuges;
-ÓBITO, o falecido; e assim por diante), validado antes da emissão; (ii) serializar
-os participantes de forma determinística (ordenados por papel, nome e CPF) dentro
-do mesmo JSON canônico que é hasheado; (iii) popular \texttt{participantes\_atos}
-no próprio \texttt{AtoSubmissionService}; e (iv) persistir a pré-imagem exata numa
-coluna \texttt{otc\_doc\_canonical}. Com isso, o hash do certificado passa a cobrir
-o \emph{conteúdo} do ato, e o teste de integração recomputa o SHA-256 sobre o
-\emph{blob} persistido --- em Java e, via \texttt{pgcrypto}, em SQL --- conferindo
-que reproduz o valor embutido no OTC. Resta, como refinamento, fixar uma
-especificação de canonicalização \emph{versionada} do documento, que preserve a
-compatibilidade da verificação ao longo do tempo.
+A primeira: antes, a PoC não guardava o \emph{blob} exato que era hasheado. Sem essa
+pré-imagem, um verificador poderia aceitar mais de uma reconstrução do ato para o
+mesmo hash. Agora a pré-imagem fica salva na coluna \texttt{otc\_doc\_canonical}.
 
-O TLS interno permanece omitido: como ac-otc roda como biblioteca dentro do
-ref-core, os componentes compartilham processo; o TLS passa a fazer sentido ao
-separá-los em microsserviços.
+A segunda: antes, o JSON canônico tinha só os metadados do ato --- livro, folha,
+termo, tipo, operador, serventia e data ---, não os participantes. O hash valia pela
+posição do ato, não pelo seu conteúdo. Agora os participantes entram na
+serialização, em ordem fixa e validados por um modelo por tipo de ato. O hash do
+certificado passa a cobrir o conteúdo. O teste de integração recomputa o SHA-256
+sobre o \emph{blob} salvo, em Java e em SQL (\texttt{pgcrypto}), e confere que ele
+reproduz o valor embutido no OTC. Falta ainda versionar a regra de canonicalização,
+para manter a verificação válida ao longo do tempo.
+
+O TLS interno segue de fora: como o ac-otc roda como biblioteca dentro do ref-core,
+os dois compartilham processo. O TLS só faz sentido quando forem separados em
+microsserviços.
 
 \subsection{Comparação com o Estado da Arte}
 O artigo de Mayr et al.~\cite{mayr2024otc} mede a geração de chave RSA-3072 em
@@ -817,9 +806,8 @@ sem confiar no operador. O classificador reduz a carga de revisão ao destacar s
 as averbações de risco.
 
 \subsubsection{Para Políticas Públicas}
-O vínculo criptográfico documento--certificado dá rastreabilidade por operação de
-forma nativa, o que conversa com o requisito do Provimento n.º
-213/2026~\cite{cnj2026prov213}. A abordagem mostra que é possível obter um
+O vínculo criptográfico documento--certificado dá rastreabilidade por operação, o
+que atende ao requisito do Provimento n.º 213/2026~\cite{cnj2026prov213}. A abordagem mostra que é possível obter um
 \emph{ledger} imutável sem blockchain, com infraestrutura conhecida (PostgreSQL e
 X.509), o que reduz o custo de adoção pelo poder público.
 
