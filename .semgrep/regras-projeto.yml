@@ -51,3 +51,22 @@ rules:
       - pattern: ProblemDetail.forStatusAndDetail($S, $E.getMessage())
       - pattern: new ResponseStatusException($S, $E.getMessage())
       - pattern: ResponseEntity.$M(...).body($E.getMessage())
+
+  - id: recurso-condicionante-de-cve-excetuada
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Uso de $X: este recurso é a condição de exploração das CVE-2026-47884 (XsltView) e
+      CVE-2026-47890 (SSE com fragmentos de view) do spring-webmvc, aceitas como não
+      aplicáveis nas exceções EXC-004 e EXC-005. Introduzir o recurso invalida a exceção.
+    metadata:
+      category: security
+      origem: regra local do projeto (INE5429), vigia as exceções EXC-004 e EXC-005
+    patterns:
+      - pattern-either:
+          - pattern: new $X(...)
+          - pattern: $X.$M(...)
+          - pattern: "import org.springframework.web.servlet.view.xslt.$X;"
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(XsltView|XsltViewResolver|SseEmitter|FragmentsRendering)$
