@@ -2,7 +2,6 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/ref_poc
     username: ref
-    password: ref
   jpa:
     hibernate:
       ddl-auto: validate
@@ -15,6 +14,9 @@ spring:
     problemdetails:
       enabled: true
 management:
+  server:
+    port: 8081
+    address: 127.0.0.1
   endpoints:
     web:
       discovery:
