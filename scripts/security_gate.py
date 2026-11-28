@@ -93,6 +93,7 @@ def exigir_exit(status: dict, aceitos: set[int]):
 
 def rel(caminho: str) -> str:
     c = caminho.replace("\\", "/")
+    c = re.sub(r"^(\.\./)+", "/", c)
     for prefixo in ("/src/", "/repo/", "./"):
         if c.startswith(prefixo):
             c = c[len(prefixo):]
@@ -248,7 +249,7 @@ def avaliar_iac(d: Path, pol: dict, res: ResultadoCategoria):
     res.cobertura = {"checkov_checks_por_framework": vistos, "kics_arquivos": kics.get("files_scanned")}
     for q in kics["queries"]:
         for f in q.get("files", []):
-            alvo = f"{rel(f.get('file_name', '?'))}#{f.get('search_key', '')}"
+            alvo = f"{rel(f.get('file_name', '?'))}#{f.get('search_key') or 'L' + str(f.get('line'))}"
             ach = Achado("iac", "kics", q.get("query_id", "?"), alvo, q.get("severity", "?"),
                          f"{q.get('query_name')} (linha {f.get('line')})")
             if q.get("query_id") in pol["kics_bloquear_queries"]:

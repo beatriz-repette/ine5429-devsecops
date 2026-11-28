@@ -21,6 +21,8 @@ env:
   KICS_IMG: checkmarx/kics:v2.2.1@sha256:49ccc54b6ae7f5d5fc95e96f8f95c18c57f3bba047ab611a03d80792bdff6757
   ZAP_IMG: ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
   SEMGREP_RULESETS: p/java,p/python,p/owasp-top-ten,.semgrep/regras-projeto.yml
+  DOCKER_BUILD_RECORD_UPLOAD: "false"
+  DOCKER_BUILD_SUMMARY: "false"
 
 jobs:
   secrets:
@@ -66,6 +68,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Senha efêmera do Postgres para esta execução
+        run: |
+          senha=$(openssl rand -hex 24)
+          echo "::add-mask::$senha"
+          echo "POSTGRES_PASSWORD=$senha" >> "$GITHUB_ENV"
       - name: Build das imagens api e ia
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -166,8 +173,7 @@ jobs:
         run: |
           set +e
           docker run --rm -v "$PWD":/src -v "$PWD/out":/out "$KICS_IMG" scan -p /src/docker-compose.yml \
-            --type DockerCompose -o /out --report-formats json,sarif --no-progress \
-            --disable-full-descriptions > out/kics.log 2>&1
+            --type DockerCompose -o /out --report-formats json,sarif --no-progress > out/kics.log 2>&1
           rc=$?
           set -e
           mv out/results.json out/kics.json || true
@@ -194,6 +200,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Senha efêmera do Postgres para esta execução
+        run: |
+          senha=$(openssl rand -hex 24)
+          echo "::add-mask::$senha"
+          echo "POSTGRES_PASSWORD=$senha" >> "$GITHUB_ENV"
       - name: Build das imagens api e ia
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
