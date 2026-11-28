@@ -60,6 +60,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
     image: poc-otc-app:latest
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,6 +69,7 @@ services:
       P3_DB_USER: ref
       P3_DB_PASS: ${POSTGRES_PASSWORD:?}
       IA_URL: http://ia:8000
+      HOME: /tmp
     volumes:
       # resultados (JSON + PNGs) visíveis no host
       - ./benchmark/resultados:/app/benchmark/resultados
