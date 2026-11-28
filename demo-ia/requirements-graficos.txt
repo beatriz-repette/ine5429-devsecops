@@ -1,0 +1,4 @@
+# geração de gráficos do benchmark (job one-shot, fora da imagem da API)
+-r requirements.txt
+matplotlib==3.11.0
+seaborn==0.13.2

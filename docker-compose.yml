@@ -24,6 +24,7 @@ services:
   ia:
     build:
       context: ./demo-ia
+      target: ia
     image: poc-otc-ia:latest
     ports:
       - "8000:8000"           # /docs e /classificar acessíveis no host
@@ -68,7 +69,10 @@ services:
 
   # Job one-shot: gera os gráficos assim que o benchmark (app) termina.
   graficos:
-    image: poc-otc-ia:latest
+    build:
+      context: ./demo-ia
+      target: graficos
+    image: poc-otc-graficos:latest
     depends_on:
       app:
         condition: service_completed_successfully
