@@ -1,0 +1,278 @@
+name: devsecops
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_IMG: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  TRIVY_IMG: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  SEMGREP_IMG: semgrep/semgrep:1.185.0@sha256:67518c174185a2043fdbed16c70631b79209499b3671178e7194379b48295a0d
+  CHECKOV_IMG: bridgecrew/checkov:3.4.5@sha256:122602cf32cc72286155d39f1f234b7b594818f7b8d7fdf490701620e521368b
+  KICS_IMG: checkmarx/kics:v2.2.1@sha256:49ccc54b6ae7f5d5fc95e96f8f95c18c57f3bba047ab611a03d80792bdff6757
+  ZAP_IMG: ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+  SEMGREP_RULESETS: p/java,p/python,p/owasp-top-ten,.semgrep/regras-projeto.yml
+
+jobs:
+  secrets:
+    name: Secrets (Gitleaks, histórico completo)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks em todos os commits
+        run: |
+          mkdir -p out && chmod 777 out
+          set +e
+          docker run --rm -v "$PWD":/repo -v "$PWD/out":/out "$GITLEAKS_IMG" \
+            git /repo --redact --report-format json --report-path /out/gitleaks.json --exit-code 1 -v \
+            > out/gitleaks.log 2>&1
+          rc=$?
+          set -e
+          tail -n 5 out/gitleaks.log
+          varridos=$(grep -oE '[0-9]+ commits scanned' out/gitleaks.log | grep -oE '^[0-9]+' || echo 0)
+          python3 scripts/escrever_status.py out/status.json categoria=secrets ferramenta=gitleaks \
+            versao=8.30.1 alvo="historico completo de $(git rev-parse HEAD)" exit_code=$rc \
+            commits_varridos="$varridos" commits_no_historico="$(git rev-list --count HEAD)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: secrets
+          path: out/
+          retention-days: 30
+
+  sca:
+    name: SCA (Trivy nas imagens + SBOM CycloneDX)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build das imagens api e ia
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: api,ia
+          load: true
+          set: |
+            *.cache-from=type=gha,scope=imagens
+            *.cache-to=type=gha,scope=imagens,mode=max
+      - id: data
+        run: echo "dia=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .trivy-cache
+          key: trivy-db-${{ steps.data.outputs.dia }}
+          restore-keys: trivy-db-
+      - name: Trivy (vulnerabilidades e SBOM)
+        run: |
+          mkdir -p out .trivy-cache && chmod 777 out
+          trivy() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/.trivy-cache":/root/.cache/trivy -v "$PWD/out":/out "$TRIVY_IMG" "$@"; }
+          rc=0
+          for img in api ia; do
+            trivy image --scanners vuln --list-all-pkgs --format json \
+              --output "/out/trivy-$img.json" "poc-otc-$img:latest" >> out/trivy.log 2>&1 || rc=$?
+            trivy image --format cyclonedx --output "/out/sbom-$img.cdx.json" \
+              "poc-otc-$img:latest" >> out/trivy.log 2>&1 || rc=$?
+          done
+          grep -E 'FATAL|ERROR' out/trivy.log || true
+          python3 scripts/enriquecer_sca.py out
+          python3 scripts/escrever_status.py out/status.json categoria=sca ferramenta=trivy versao=0.76.2 \
+            alvos=poc-otc-api:latest,poc-otc-ia:latest exit_code=$rc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sca
+          path: out/
+          retention-days: 30
+
+  sast:
+    name: SAST (Semgrep, Java e Python)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Semgrep
+        run: |
+          mkdir -p out && chmod 777 out
+          configs=""
+          for c in ${SEMGREP_RULESETS//,/ }; do configs="$configs --config $c"; done
+          set +e
+          docker run --rm -v "$PWD":/src -w /src "$SEMGREP_IMG" semgrep scan $configs --metrics off \
+            --include '*.java' --include '*.py' --exclude relatorio --exclude apresentacao \
+            --json-output out/semgrep.json --sarif-output out/semgrep.sarif . > out/semgrep.log 2>&1
+          rc=$?
+          set -e
+          tail -n 15 out/semgrep.log
+          regras=$(grep -oE 'Ran [0-9]+ rules' out/semgrep.log | grep -oE '[0-9]+' || echo 0)
+          python3 scripts/escrever_status.py out/status.json categoria=sast ferramenta=semgrep versao=1.185.0 \
+            alvo="*.java e *.py (ac-otc, ref-core, benchmark, demo-ia)" rulesets="$SEMGREP_RULESETS" \
+            exit_code=$rc regras_executadas="$regras"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sast
+          path: out/
+          retention-days: 30
+
+  iac:
+    name: IaC (Checkov em Dockerfiles e workflows, KICS no compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkov
+        run: |
+          mkdir -p out && chmod 777 out
+          set +e
+          docker run --rm -v "$PWD":/src -v "$PWD/out":/out "$CHECKOV_IMG" -d /src \
+            --framework dockerfile github_actions --skip-download -o json -o sarif \
+            --output-file-path /out > out/checkov.log 2>&1
+          rc=$?
+          set -e
+          mv out/results_json.json out/checkov.json || true
+          mv out/results_sarif.sarif out/checkov.sarif || true
+          python3 scripts/escrever_status.py out/status-checkov.json categoria=iac ferramenta=checkov \
+            versao=3.4.5 alvo="Dockerfiles e .github/workflows" exit_code=$rc
+      - name: KICS
+        run: |
+          set +e
+          docker run --rm -v "$PWD":/src -v "$PWD/out":/out "$KICS_IMG" scan -p /src/docker-compose.yml \
+            --type DockerCompose -o /out --report-formats json,sarif --no-progress \
+            --disable-full-descriptions > out/kics.log 2>&1
+          rc=$?
+          set -e
+          mv out/results.json out/kics.json || true
+          mv out/results.sarif out/kics.sarif || true
+          python3 scripts/escrever_status.py out/status-kics.json categoria=iac ferramenta=kics \
+            versao=2.2.1 alvo=docker-compose.yml exit_code=$rc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: iac
+          path: out/
+          retention-days: 30
+
+  dast:
+    name: DAST (ZAP API scan no ambiente efêmero)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      DAST_URL_API: http://api:8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build das imagens api e ia
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: api,ia
+          load: true
+          set: |
+            *.cache-from=type=gha,scope=imagens
+            *.cache-to=type=gha,scope=imagens,mode=max
+      - name: Sobe postgres, api e ia
+        run: docker compose -p dast up -d --no-build --wait --wait-timeout 300 postgres api ia
+      - name: Seed e ZAP API scan
+        run: |
+          scripts/dast_scan.sh dast_default "$PWD/out" "$ZAP_IMG" "$DAST_URL_API" http://ia:8000
+          for a in api ia; do echo "== $a"; grep -E '^(FAIL|WARN)-NEW|^FAIL-NEW: ' "out/zap-$a.log" || true; done
+          python3 scripts/escrever_status.py out/status.json categoria=dast ferramenta=zap versao=2.17.0 \
+            alvos="$DAST_URL_API/v3/api-docs,http://ia:8000/openapi.json" exit_code=0
+      - name: Logs dos serviços
+        if: always()
+        run: |
+          mkdir -p out
+          docker compose -p dast logs --no-color > out/compose.log 2>&1 || true
+          docker compose -p dast down -v || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dast
+          path: out/
+          retention-days: 30
+
+  gate-tests:
+    name: Testes do próprio gate (pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r scripts/requirements-gate.txt
+      - run: python -m pytest tests -q
+
+  security-gate:
+    name: Security gate (decisão final)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [secrets, sca, sast, iac, dast, gate-tests]
+    if: always()
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r scripts/requirements-gate.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artefatos
+      - name: Decisão
+        env:
+          GATE_TESTS: ${{ needs.gate-tests.result }}
+        run: |
+          if [ "$GATE_TESTS" != "success" ]; then
+            echo "Os testes do gate não passaram ($GATE_TESTS): a decisão não é confiável." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python scripts/security_gate.py --artefatos artefatos --saida gate-resultado.json \
+            --resumo "$GITHUB_STEP_SUMMARY" --simulacao "${SIMULACAO:-}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gate-resultado
+          path: gate-resultado.json
+          retention-days: 30

@@ -1,0 +1,53 @@
+rules:
+  - id: desserializacao-pickle-sem-verificacao-de-integridade
+    languages: [python]
+    severity: WARNING
+    message: >-
+      $LOAD desserializa com pickle: um arquivo de modelo adulterado executa código
+      arbitrário ao ser carregado. Confira o SHA-256 do arquivo contra um valor fixado
+      antes de carregar.
+    metadata:
+      category: security
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      origem: regra local do projeto (INE5429)
+    patterns:
+      - pattern-either:
+          - pattern: $LOAD(...)
+      - metavariable-regex:
+          metavariable: $LOAD
+          regex: ^(joblib\.load|pickle\.loads?|cloudpickle\.loads?)$
+      - pattern-not-inside: |
+          if hashlib.sha256(...).hexdigest() != $H:
+              ...
+          ...
+
+  - id: pydantic-str-sem-limite-de-tamanho
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Campo "$F" do modelo de entrada $C é str sem max_length: qualquer cliente pode
+      enviar um corpo arbitrariamente grande para um processamento caro (CWE-770).
+    metadata:
+      category: security
+      cwe: "CWE-770: Allocation of Resources Without Limits or Throttling"
+      origem: regra local do projeto (INE5429)
+    patterns:
+      - pattern-inside: |
+          class $C(BaseModel):
+              ...
+      - pattern: "$F: str"
+
+  - id: mensagem-de-excecao-na-resposta-http
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A resposta HTTP ecoa getMessage() de uma exceção, o que pode expor detalhes
+      internos (JDK, banco, caminhos) ou refletir a entrada do cliente (CWE-209).
+    metadata:
+      category: security
+      cwe: "CWE-209: Generation of Error Message Containing Sensitive Information"
+      origem: regra local do projeto (INE5429), criada a partir da revisão do CP0
+    pattern-either:
+      - pattern: ProblemDetail.forStatusAndDetail($S, $E.getMessage())
+      - pattern: new ResponseStatusException($S, $E.getMessage())
+      - pattern: ResponseEntity.$M(...).body($E.getMessage())

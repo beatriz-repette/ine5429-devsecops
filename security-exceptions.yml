@@ -1,0 +1,23 @@
+excecoes:
+  - id: EXC-001
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "7bf1e7593f8e6bbd9f66a69d531fd87de276220c:ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java:generic-api-key:18"
+    justificativa: >-
+      A regra genérica casou com a assinatura do construtor
+      "CAKeyMaterial(KeyProvider keyProvider, X509Certificate certificate)": a palavra
+      "keyProvider" ativou o padrão de chave e o "valor" capturado foi o nome de tipo
+      "X509Certificate". Não há credencial nesse trecho.
+    evidencia: >-
+      git show 7bf1e75:ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java
+      (linha 18) e campo Secret do relatório local do Gitleaks = "X509Certificate".
+      Ver docs/triagem.md, achado S-01.
+    risco_residual: >-
+      Nenhum para este trecho. A exceção casa só com este fingerprint (commit, arquivo,
+      regra e linha); um segredo real em qualquer outro lugar, inclusive no mesmo arquivo,
+      continua bloqueando.
+    controles_compensatorios: "Gitleaks continua varrendo todo o histórico a cada execução."
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-28
