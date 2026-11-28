@@ -3,6 +3,7 @@ name: devsecops
 on:
   pull_request:
     branches: [master]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [master]
   workflow_dispatch:
@@ -41,7 +42,7 @@ jobs:
           mkdir -p out && chmod 777 out
           set +e
           docker run --rm -v "$PWD":/repo -v "$PWD/out":/out "$GITLEAKS_IMG" \
-            git /repo --redact --report-format json --report-path /out/gitleaks.json --exit-code 1 -v \
+            git /repo --redact --report-format json --report-path /out/gitleaks.json --exit-code 1 \
             > out/gitleaks.log 2>&1
           rc=$?
           set -e
@@ -49,7 +50,9 @@ jobs:
           varridos=$(grep -oE '[0-9]+ commits scanned' out/gitleaks.log | grep -oE '^[0-9]+' || echo 0)
           python3 scripts/escrever_status.py out/status.json categoria=secrets ferramenta=gitleaks \
             versao=8.30.1 alvo="historico completo de $(git rev-parse HEAD)" exit_code=$rc \
-            commits_varridos="$varridos" commits_no_historico="$(git rev-list --count HEAD)"
+            commits_varridos="$varridos" commits_no_historico="$(git rev-list --count HEAD)" \
+            commits_sem_merge="$(git rev-list --no-merges --count HEAD)" \
+            checkout_raso="$(git rev-parse --is-shallow-repository)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -167,6 +170,8 @@ jobs:
           set -e
           mv out/results_json.json out/checkov.json || true
           mv out/results_sarif.sarif out/checkov.sarif || true
+          jq -r '(if type=="array" then .[] else . end) | .results.failed_checks[]? | "FAILED \(.check_id) \(.file_path)"' \
+            out/checkov.json || true
           python3 scripts/escrever_status.py out/status-checkov.json categoria=iac ferramenta=checkov \
             versao=3.4.5 alvo="Dockerfiles e .github/workflows" exit_code=$rc
       - name: KICS
@@ -217,12 +222,21 @@ jobs:
             *.cache-to=type=gha,scope=imagens,mode=max
       - name: Sobe postgres, api e ia
         run: docker compose -p dast up -d --no-build --wait --wait-timeout 300 postgres api ia
+      - name: Usuário dos containers em execução
+        run: |
+          mkdir -p out
+          api=$(docker compose -p dast exec -T api id -u || echo "?")
+          ia=$(docker compose -p dast exec -T ia id -u || echo "?")
+          jq -n --arg api "$api" --arg ia "$ia" '{api: $api, ia: $ia}' | tee out/usuarios.json
       - name: Seed e ZAP API scan
         run: |
           scripts/dast_scan.sh dast_default "$PWD/out" "$ZAP_IMG" "$DAST_URL_API" http://ia:8000
           for a in api ia; do echo "== $a"; grep -E '^(FAIL|WARN)-NEW|^FAIL-NEW: ' "out/zap-$a.log" || true; done
           python3 scripts/escrever_status.py out/status.json categoria=dast ferramenta=zap versao=2.17.0 \
-            alvos="$DAST_URL_API/v3/api-docs,http://ia:8000/openapi.json" exit_code=0
+            alvos="$DAST_URL_API/v3/api-docs,http://ia:8000/openapi.json" \
+            zap_api_exit="$(cat out/zap-api.exit 2>/dev/null || echo -1)" \
+            zap_ia_exit="$(cat out/zap-ia.exit 2>/dev/null || echo -1)" \
+            exit_code="$(cat out/zap-api.exit out/zap-ia.exit 2>/dev/null | sort -n | tail -1 || echo -1)"
       - name: Logs dos serviços
         if: always()
         run: |
@@ -263,7 +277,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Alteração dos próprios controles exige marcação explícita
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ROTULOS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          alterados=$(git diff --name-only "$BASE_SHA" HEAD -- security-policy.yml security-exceptions.yml \
+            scripts/security_gate.py tests/ .github/workflows/ .semgrep/)
+          if [ -n "$alterados" ]; then
+            echo "Este PR altera arquivos de controle:"; echo "$alterados"
+            if ! echo "$ROTULOS" | grep -q '"revisao-de-controles"'; then
+              echo "### PR altera os controles de segurança sem o rótulo revisao-de-controles" >> "$GITHUB_STEP_SUMMARY"
+              echo "$alterados" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo "> PR com rótulo revisao-de-controles: alteração de controles marcada para revisão humana." >> "$GITHUB_STEP_SUMMARY"
+            echo "$alterados" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"

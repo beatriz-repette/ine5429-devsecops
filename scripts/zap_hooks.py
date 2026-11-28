@@ -1,3 +1,4 @@
+import glob
 import json
 import re
 from collections import Counter
@@ -7,8 +8,27 @@ UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-
 SAIDA = "/zap/wrk/zap-alcance.json"
 
 
+def _templates():
+    padroes = []
+    for arq in glob.glob("/zap/wrk/openapi-*.json"):
+        with open(arq, encoding="utf-8") as f:
+            for caminho in json.load(f).get("paths", {}):
+                regex = "^" + re.sub(r"\\\{[^/]+?\\\}", "[^/]+", re.escape(caminho)) + "/?$"
+                padroes.append((caminho.count("{"), re.compile(regex), caminho))
+    return [(r, c) for _, r, c in sorted(padroes, key=lambda p: p[0])]
+
+
+TEMPLATES = None
+
+
 def _normalizar(url):
+    global TEMPLATES
+    if TEMPLATES is None:
+        TEMPLATES = _templates()
     caminho = urlsplit(url).path or "/"
+    for regex, template in TEMPLATES:
+        if regex.match(caminho):
+            return template
     return UUID.sub("{id}", caminho)
 
 
