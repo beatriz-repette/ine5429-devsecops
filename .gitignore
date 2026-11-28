@@ -19,3 +19,15 @@ target/
 *.blg
 *.run.xml
 *.vrb
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Variáveis locais (senha do Postgres)
+.env
+
+# Artefatos do latexmk
+*.fdb_latexmk
+*.fls

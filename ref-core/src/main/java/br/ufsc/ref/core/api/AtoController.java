@@ -9,6 +9,7 @@ import br.ufsc.ref.core.domain.model.AtoRegistral;
 import br.ufsc.ref.core.domain.repository.AtoRegistralRepository;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
 import br.ufsc.ref.core.domain.repository.TrilhaAuditoriaRepository;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
@@ -70,13 +71,13 @@ public class AtoController {
     }
 
     @GetMapping("/{id}")
-    public AtoResponse consultar(@PathVariable("id") UUID id) {
+    public AtoResponse consultar(@Parameter(example = "0193a0c0-0000-7000-8000-00000000b001") @PathVariable("id") UUID id) {
         AtoRegistral ato = buscar(id);
         return AtoResponse.of(ato, trilhaRepository.findByRegistroId(id).orElse(null));
     }
 
     @GetMapping("/{id}/verificacao")
-    public Verificacao verificar(@PathVariable("id") UUID id) throws Exception {
+    public Verificacao verificar(@Parameter(example = "0193a0c0-0000-7000-8000-00000000b001") @PathVariable("id") UUID id) throws Exception {
         AtoRegistral ato = buscar(id);
         X509Certificate cert = (X509Certificate) CertificateFactory.getInstance("X.509")
                 .generateCertificate(new ByteArrayInputStream(ato.getOtcCertificado()));

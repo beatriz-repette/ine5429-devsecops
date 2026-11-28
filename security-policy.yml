@@ -1,0 +1,66 @@
+versao: 1
+max_dias_excecao: 15
+categorias_obrigatorias: [secrets, sca, sast, iac, dast]
+
+secrets:
+  commits_minimos: 1
+
+sca:
+  alvos_obrigatorios:
+    api: [jar]
+    ia: [python-pkg]
+  bloquear_kev: true
+  bloquear_com_correcao: [CRITICAL, HIGH]
+  epss_limite_media: 0.1
+  so:
+    bloquear_com_correcao: [CRITICAL]
+    investigar: [CRITICAL, HIGH]
+
+sast:
+  cobertura_minima:
+    regras_minimas: 50
+    arquivos_obrigatorios:
+      - demo-ia/api.py
+      - ref-core/src/main/java/br/ufsc/ref/core/api/AtoController.java
+      - ref-core/src/main/java/br/ufsc/ref/core/application/AtoSubmissionService.java
+  bloquear_severidades: [ERROR]
+  bloquear_na_superficie_exposta: [WARNING]
+  superficie_exposta:
+    - ref-core/src/main/java/br/ufsc/ref/core/api/*
+    - demo-ia/api.py
+    - demo-ia/feature_engineering.py
+  caminhos_de_teste:
+    - "*/src/test/*"
+
+iac:
+  checkov_frameworks_obrigatorios: [dockerfile, github_actions]
+  checkov_bloquear:
+    CKV_DOCKER_1: "porta administrativa (SSH) exposta pela imagem"
+    CKV_DOCKER_3: "container sem usuário dedicado roda como root"
+    CKV_DOCKER_7: "imagem base com tag latest (mutável, não reprodutível)"
+    CKV_DOCKER_8: "última instrução USER volta para root"
+    CKV2_GHA_1: "workflow com permissões de escrita amplas no GITHUB_TOKEN"
+    CKV_GHA_2: "comando run sujeito a injeção de shell via contexto do evento"
+    CKV_GHA_3: "uso suspeito de curl com segredos no workflow"
+    CKV_GHA_7: "entradas manuais alteram o resultado do build"
+  checkov_investigar:
+    CKV_DOCKER_2: "sem HEALTHCHECK: afeta disponibilidade, não confidencialidade"
+  kics_bloquear_severidades: [CRITICAL, HIGH]
+  kics_bloquear_queries:
+    451d79dc-0588-476a-ad03-3c7f0320abb3: "porta publicada em todas as interfaces do host (0.0.0.0)"
+
+dast:
+  bloquear_risco_minimo: 3
+  confianca_minima: 2
+  bloquear_medio_plugins:
+    "10098": "CORS permissivo em API que grava dados"
+    "40042": "Spring Actuator exposto (pode vazar env/heapdump/credenciais)"
+    "10023": "divulgação de informação de depuração"
+    "90022": "mensagem de erro da aplicação exposta"
+  alcance_obrigatorio:
+    api:
+      - {metodo: POST, caminho: /atos, exige_2xx: true}
+      - {metodo: GET, caminho: "/atos/{id}", exige_2xx: true}
+      - {metodo: GET, caminho: "/atos/{id}/verificacao", exige_2xx: true}
+    ia:
+      - {metodo: POST, caminho: /classificar, exige_2xx: true}

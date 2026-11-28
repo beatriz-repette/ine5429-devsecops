@@ -1,0 +1,27 @@
+[
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/docker/api.Dockerfile",
+    "resultado": "PASSED"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/demo-ia/Dockerfile",
+    "resultado": "PASSED"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/demo-ia/Dockerfile",
+    "resultado": "PASSED"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/demo-ia/Dockerfile",
+    "resultado": "PASSED"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/docker/Dockerfile",
+    "resultado": "FAILED"
+  }
+]

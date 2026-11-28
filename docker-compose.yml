@@ -1,5 +1,7 @@
 # PoC OTC-REF — orquestração completa para demo e benchmarks.
 #
+#   cp .env.example .env                 → defina POSTGRES_PASSWORD antes de subir
+#
 #   docker compose up --build            → sobe tudo e roda o benchmark completo
 #   docker compose run --rm app demo     → demo integrada (IA → ato → OTC → trilha)
 #   docker compose run --rm app p3-db    → só o P3 end-to-end com Postgres
@@ -13,10 +15,10 @@ services:
     environment:
       POSTGRES_DB: ref_poc
       POSTGRES_USER: ref
-      POSTGRES_PASSWORD: ref
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     healthcheck:
       # auth real via scram (mesmo caminho do JDBC), não o bootstrap trust
-      test: ["CMD-SHELL", "PGPASSWORD=ref psql -h 127.0.0.1 -U ref -d ref_poc -tAc 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U ref -d ref_poc -tAc 'SELECT 1' || exit 1"]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -24,9 +26,12 @@ services:
   ia:
     build:
       context: ./demo-ia
+      target: ia
     image: poc-otc-ia:latest
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     ports:
-      - "8000:8000"           # /docs e /classificar acessíveis no host
+      - "127.0.0.1:8000:8000" # /docs e /classificar acessíveis só no host local
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/health'); \" || exit 1"]
       interval: 3s
@@ -38,13 +43,15 @@ services:
       context: .
       dockerfile: docker/api.Dockerfile
     image: poc-otc-api:latest
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ref_poc
       SPRING_DATASOURCE_USERNAME: ref
-      SPRING_DATASOURCE_PASSWORD: ref
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
     ports:
       - "127.0.0.1:8080:8080"
 
@@ -53,14 +60,16 @@ services:
       context: .
       dockerfile: docker/Dockerfile
     image: poc-otc-app:latest
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       P3_DB_URL: jdbc:postgresql://postgres:5432/ref_poc
       P3_DB_USER: ref
-      P3_DB_PASS: ref
+      P3_DB_PASS: ${POSTGRES_PASSWORD:?}
       IA_URL: http://ia:8000
+      HOME: /tmp
     volumes:
       # resultados (JSON + PNGs) visíveis no host
       - ./benchmark/resultados:/app/benchmark/resultados
@@ -68,7 +77,11 @@ services:
 
   # Job one-shot: gera os gráficos assim que o benchmark (app) termina.
   graficos:
-    image: poc-otc-ia:latest
+    build:
+      context: ./demo-ia
+      target: graficos
+    image: poc-otc-graficos:latest
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     depends_on:
       app:
         condition: service_completed_successfully

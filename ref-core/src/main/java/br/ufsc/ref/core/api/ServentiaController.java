@@ -2,6 +2,8 @@ package br.ufsc.ref.core.api;
 
 import br.ufsc.ref.core.domain.model.Serventia;
 import br.ufsc.ref.core.domain.repository.ServentiaRepository;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,10 +27,10 @@ import java.util.UUID;
 public class ServentiaController {
 
     public record ServentiaRequest(
-            @NotNull @Pattern(regexp = "[0-9]{6}") String cns,
-            @NotBlank @Size(max = 200) String nome,
-            @NotBlank @Size(max = 100) String municipio,
-            @NotNull @Pattern(regexp = "[A-Z]{2}") String uf) {
+            @Schema(example = "654321") @NotNull @Pattern(regexp = "[0-9]{6}") String cns,
+            @Schema(example = "Cartorio Ficticio") @NotBlank @Size(max = 200) String nome,
+            @Schema(example = "Florianopolis") @NotBlank @Size(max = 100) String municipio,
+            @Schema(example = "SC") @NotNull @Pattern(regexp = "[A-Z]{2}") String uf) {
     }
 
     public record ServentiaResponse(UUID id, String cns, String nome, String municipio, String uf) {
@@ -60,7 +62,7 @@ public class ServentiaController {
     }
 
     @GetMapping("/{id}")
-    public ServentiaResponse consultar(@PathVariable("id") UUID id) {
+    public ServentiaResponse consultar(@Parameter(example = "0193a0c0-0000-7000-8000-00000000a001") @PathVariable("id") UUID id) {
         return serventiaRepository.findById(id).map(ServentiaResponse::of)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serventia não encontrada"));
     }

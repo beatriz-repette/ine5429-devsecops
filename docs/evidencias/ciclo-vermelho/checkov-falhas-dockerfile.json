@@ -1,0 +1,38 @@
+[
+  {
+    "check_id": "CKV_DOCKER_2",
+    "file_path": "/docker/Dockerfile",
+    "file_line_range": [
+      1,
+      24
+    ],
+    "check_name": "Ensure that HEALTHCHECK instructions have been added to container images"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/docker/Dockerfile",
+    "file_line_range": [
+      1,
+      24
+    ],
+    "check_name": "Ensure that a user for the container has been created"
+  },
+  {
+    "check_id": "CKV_DOCKER_2",
+    "file_path": "/demo-ia/Dockerfile",
+    "file_line_range": [
+      1,
+      23
+    ],
+    "check_name": "Ensure that HEALTHCHECK instructions have been added to container images"
+  },
+  {
+    "check_id": "CKV_DOCKER_3",
+    "file_path": "/demo-ia/Dockerfile",
+    "file_line_range": [
+      1,
+      23
+    ],
+    "check_name": "Ensure that a user for the container has been created"
+  }
+]

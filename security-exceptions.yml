@@ -1,0 +1,125 @@
+excecoes:
+  - id: EXC-001
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "7bf1e7593f8e6bbd9f66a69d531fd87de276220c:ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java:generic-api-key:18"
+    justificativa: >-
+      A regra genérica casou com a assinatura do construtor de CAKeyMaterial: o nome do
+      parâmetro do provedor de chaves ativou o padrão e o valor capturado foi o nome do
+      tipo do certificado X.509. Não há credencial nesse trecho.
+    evidencia: >-
+      git show 7bf1e75 no arquivo indicado (linha 18) e o campo Secret do relatório local
+      do Gitleaks, que contém apenas um nome de tipo Java. Ver docs/triagem.md, achado S-01.
+    risco_residual: >-
+      Nenhum para este trecho. A exceção casa só com este fingerprint (commit, arquivo,
+      regra e linha); um segredo real em qualquer outro lugar continua bloqueando.
+    controles_compensatorios: "Gitleaks continua varrendo todo o histórico a cada execução."
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
+
+  - id: EXC-002
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "99ce2c2a3b76bd21deab54732b8d91a886641251:docs/diagnostico.md:generic-api-key:44"
+    justificativa: >-
+      Mesmo falso positivo de EXC-001, reproduzido pela documentação: o parágrafo do
+      diagnóstico que explicava o alerta citava literalmente a assinatura do construtor.
+    evidencia: >-
+      Execução 46198982938 (security-gate) e git show 99ce2c2:docs/diagnostico.md, linha 44.
+      O texto foi reescrito sem a citação no commit a6d95f5. Ver docs/triagem.md, achado S-02.
+    risco_residual: "Nenhum: o trecho é prosa em Markdown, sem valor secreto."
+    controles_compensatorios: "O texto atual do diagnóstico não reproduz mais o padrão."
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
+
+  - id: EXC-003
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "13b8a453bedc4aa93f19556452af030d07fb90f9:security-exceptions.yml:generic-api-key:9"
+    justificativa: >-
+      Mesmo falso positivo de EXC-001, reproduzido pela justificativa da primeira versão
+      deste arquivo, que citava a assinatura do construtor.
+    evidencia: >-
+      Execução 46198982938 (security-gate) e git show 13b8a45:security-exceptions.yml,
+      linha 9. Reescrito sem a citação no commit a6d95f5. Ver docs/triagem.md, achado S-02.
+    risco_residual: "Nenhum: o trecho é texto de justificativa, sem valor secreto."
+    controles_compensatorios: "As justificativas atuais não reproduzem mais o padrão."
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
+
+  - id: EXC-004
+    tipo: nao_aplicavel
+    categoria: sca
+    regra: CVE-2026-47884
+    alvo: "api:org.springframework:spring-webmvc@6.2.19"
+    justificativa: >-
+      A falha (SSRF/RCE) exige uma aplicação Spring MVC que renderize views com XsltView,
+      o que depende de um bean XsltViewResolver declarado explicitamente (o Spring Boot não
+      o autoconfigura), e um mapeamento "/**" que resolva views sem nome explícito. A API do
+      ref-core só tem @RestController que devolvem JSON, e o BasicErrorController do Spring
+      Boot usa nome de view explícito. A versão corrigida da linha 6.2 (6.2.20) só existe no
+      suporte comercial; não há correção aberta fora do Spring Framework 7 (Spring Boot 4),
+      uma migração de versão maior fora do escopo desta entrega.
+    evidencia: >-
+      grep -rnE "Xslt|ViewResolver|ModelAndView|@Controller" --include=*.java sem resultados;
+      descrição e configurações afetadas da CVE na NVD; EPSS 0,006. Ver docs/triagem.md, D-03.
+    risco_residual: >-
+      A biblioteca vulnerável continua no classpath; se alguém introduzir renderização XSLT,
+      a condição passa a existir.
+    controles_compensatorios: >-
+      A regra local recurso-condicionante-de-cve-excetuada (Semgrep, severidade ERROR,
+      bloqueante) acusa qualquer uso de XsltView, XsltViewResolver, SseEmitter ou
+      FragmentsRendering. A exceção é por CVE e versão exatas; qualquer outra CVE crítica no
+      mesmo pacote continua bloqueando.
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
+
+  - id: EXC-005
+    tipo: nao_aplicavel
+    categoria: sca
+    regra: CVE-2026-47890
+    alvo: "api:org.springframework:spring-webmvc@6.2.19"
+    justificativa: >-
+      A falha afeta aplicações que usam Server-Sent Events com renderização de fragmentos
+      de view (FragmentsRendering). A API do ref-core não usa SSE nem views; responde só
+      JSON síncrono. Não há correção aberta na linha 6.2 (só no Spring Framework 7).
+    evidencia: >-
+      grep -rnE "SseEmitter|FragmentsRendering|ModelAndView" --include=*.java sem resultados;
+      descrição da NVD para CVE-2026-47890. Ver docs/triagem.md, achado D-04.
+    risco_residual: "Passa a existir se SSE com fragmentos de view for introduzido."
+    controles_compensatorios: "Os mesmos de EXC-004."
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
+
+  - id: EXC-008
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "27d0b74c36c3bb090d2d4474f571592841bc546a:docs/evidencias/dast/zap-api.html:generic-api-key:*"
+    justificativa: >-
+      O relatório HTML do ZAP guardado como evidência contém URLs geradas pelo próprio scan:
+      identificadores numéricos aleatórios (por exemplo /atos/3296425140436090323) e as URLs
+      de sondagem de metadados de nuvem (/opc/v1/instance/). A regra genérica tratou esses
+      números como chaves. Não há credencial no arquivo.
+    evidencia: >-
+      Execução 46201698178 (security-gate), 6 achados nas linhas 1465, 1609, 2005, 2010, 2041
+      e 2046 de docs/evidencias/dast/zap-api.html no commit 27d0b74; conteúdo de cada linha
+      conferido. Ver docs/triagem.md, achado S-03.
+    risco_residual: >-
+      Nenhum. O curinga cobre só as linhas desse arquivo nesse commit, que é imutável; o
+      arquivo foi retirado da árvore no commit seguinte, e qualquer outro arquivo ou commit
+      continua sendo analisado normalmente.
+    controles_compensatorios: >-
+      Relatórios brutos dos scanners deixam de ser versionados; ficam como artefatos do CI,
+      e o repositório guarda só resumos selecionados.
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13

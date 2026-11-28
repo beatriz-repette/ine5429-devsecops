@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # ── SoftHSM2: config + token (idempotente) ───────────────────────────────────
-export SOFTHSM2_CONF="${SOFTHSM2_CONF:-/root/.config/softhsm2/softhsm2.conf}"
+export SOFTHSM2_CONF="${SOFTHSM2_CONF:-$HOME/.config/softhsm2/softhsm2.conf}"
 TOKENDIR="$(dirname "$SOFTHSM2_CONF")/tokens"
 
 if [[ ! -f "$SOFTHSM2_CONF" ]]; then
@@ -33,7 +33,7 @@ echo "[entrypoint] SoftHSM2 pronto (SOFTHSM2_CONF=$SOFTHSM2_CONF)."
 # Conexão com o Postgres do compose (sobrescrevível por env)
 P3_DB_URL="${P3_DB_URL:-jdbc:postgresql://postgres:5432/ref_poc}"
 P3_DB_USER="${P3_DB_USER:-ref}"
-P3_DB_PASS="${P3_DB_PASS:-ref}"
+P3_DB_PASS="${P3_DB_PASS:?defina P3_DB_PASS}"
 
 run_benchmark() {
     echo "[entrypoint] === Benchmark P1/P2/P3 (memória + SoftHSM2 + cripto) ==="
