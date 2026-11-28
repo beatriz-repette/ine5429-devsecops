@@ -38,6 +38,14 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def cabecalhos_de_seguranca(request, call_next):
+    resposta = await call_next(request)
+    resposta.headers["X-Content-Type-Options"] = "nosniff"
+    resposta.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    return resposta
+
+
 class Averbacao(BaseModel):
     texto: str = Field(min_length=1, max_length=5000)
 
