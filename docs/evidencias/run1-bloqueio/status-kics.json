@@ -1,0 +1,11 @@
+{
+  "concluido": true,
+  "commit": "364be35186c7a15f9fc3cb747af814fb146138c2",
+  "execucao": "46198982938",
+  "gerado_em": "2026-11-28T22:55:10.313096+00:00",
+  "categoria": "iac",
+  "ferramenta": "kics",
+  "versao": "2.2.1",
+  "alvo": "docker-compose.yml",
+  "exit_code": 126
+}

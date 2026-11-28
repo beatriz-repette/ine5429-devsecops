@@ -1,0 +1,342 @@
+{
+  "total_mensagens": 1930,
+  "urls_distintas": 42,
+  "endpoints": [
+    {
+      "metodo": "GET",
+      "caminho": "/",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/",
+      "status": "404",
+      "mensagens": 20
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/3689343059306818491",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/actuator",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/actuator/health",
+      "status": "200",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos",
+      "status": "405",
+      "mensagens": 19
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/3296425140436090323",
+      "status": "400",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}",
+      "status": "200",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}/4102701013883590379",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}/verificacao",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}/verificacao",
+      "status": "200",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/atos/{id}/verificacao/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/computeMetadata",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/computeMetadata/v1",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/latest",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/latest/meta-data",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/metadata",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/opc",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/opc/v1",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/opc/v1/instance",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/opc/v2",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/opc/v2/instance",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/openstack",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/openstack/latest",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias",
+      "status": "405",
+      "mensagens": 19
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias/1517223535239915336",
+      "status": "400",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias/{id}",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias/{id}",
+      "status": "200",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/serventias/{id}/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3",
+      "status": "404",
+      "mensagens": 19
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3/3295414435047693130",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3/api-docs",
+      "status": "0",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3/api-docs",
+      "status": "200",
+      "mensagens": 1
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v3/api-docs/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/atos",
+      "status": "201",
+      "mensagens": 241
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/atos",
+      "status": "400",
+      "mensagens": 1085
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/atos/",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/computeMetadata/v1/",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/latest/meta-data/",
+      "status": "404",
+      "mensagens": 4
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/metadata/instance",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/metadata/v1",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/opc/v1/instance/",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/opc/v2/instance/",
+      "status": "404",
+      "mensagens": 2
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/openstack/latest/meta_data.json",
+      "status": "404",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/serventias",
+      "status": "201",
+      "mensagens": 1
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/serventias",
+      "status": "400",
+      "mensagens": 234
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/serventias",
+      "status": "409",
+      "mensagens": 233
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/serventias/",
+      "status": "404",
+      "mensagens": 1
+    }
+  ]
+}

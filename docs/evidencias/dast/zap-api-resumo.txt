@@ -1,0 +1,5 @@
+Total of 42 URLs
+WARN-NEW: X-Content-Type-Options Header Missing [10021] x 6 
+WARN-NEW: Spring Actuator Information Leak [40042] x 1 
+WARN-NEW: Cross-Origin-Resource-Policy Header Missing or Invalid [90004] x 6 
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 3	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 116
