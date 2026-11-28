@@ -27,3 +27,7 @@ __pycache__/
 
 # Variáveis locais (senha do Postgres)
 .env
+
+# Artefatos do latexmk
+*.fdb_latexmk
+*.fls
