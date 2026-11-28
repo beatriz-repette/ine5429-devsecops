@@ -5,22 +5,26 @@ Expõe POST /classificar — recebe o texto de uma averbação e devolve a class
 de risco predita com as probabilidades de cada classe e os termos mais
 relevantes. É o "aval da IA" no fluxo de submissão de atos da PoC.
 """
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
 import joblib
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from feature_engineering import extrair_features_distancia
 
 BASE = Path(__file__).parent
 MODEL_PATH = BASE / "modelos" / "classificador_v3.joblib"
+MODEL_SHA256 = "e414e1eedc40d0e31c139f42064100c6e28f668e370b6c4e869a09d075b42456"
 
 # Classes consideradas de baixo risco para liberação automática.
 CLASSES_BAIXO_RISCO = {"trivial", "procedural", "substantiva_legitima"}
 
+if hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest() != MODEL_SHA256:
+    raise RuntimeError(f"Integridade do modelo violada: SHA-256 de {MODEL_PATH.name} difere do esperado")
 _model = joblib.load(MODEL_PATH)
 _tfidf = _model["tfidf"]
 _imputer = _model["imputer"]
@@ -35,7 +39,7 @@ app = FastAPI(
 
 
 class Averbacao(BaseModel):
-    texto: str
+    texto: str = Field(min_length=1, max_length=5000)
 
 
 def _vetorizar(texto: str):
