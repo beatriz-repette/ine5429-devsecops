@@ -19,3 +19,8 @@ target/
 *.blg
 *.run.xml
 *.vrb
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
