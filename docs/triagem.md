@@ -28,7 +28,7 @@ Esta triagem parte da primeira execução completa do pipeline, a `46198982938` 
 | I-04 | IaC | porta 8000 publicada em todas as interfaces | risco aplicável | corrigido | `docker-compose.yml` |
 | I-05 | IaC | `HEALTHCHECK` ausente | disponibilidade | investigar | Dockerfiles |
 | I-06 | IaC | capabilities e `security_opt` sem restrição | risco aplicável, baixo | mitigado em `api`/`ia`, investigar no resto | `docker-compose.yml` |
-| I-07 | IaC | imagens base com tag mutável | falso negativo das ferramentas | ver seção | Dockerfiles e compose |
+| I-07 | IaC | imagens base com tag mutável | falso negativo das ferramentas | corrigido (digest fixado) | Dockerfiles e compose |
 | I-08 | IaC | KICS não executou (flag inexistente) | falha operacional real | corrigido no workflow | pipeline |
 | A-01 | DAST | 40042 Spring Actuator em `/actuator/health` | confirmado, não aplicável | exceção EXC-006, depois corrigido | API `ref-core` |
 | A-02 | DAST | 10021 `X-Content-Type-Options` ausente | risco baixo | investigar | ambas as APIs |
@@ -82,7 +82,7 @@ O SCA foi feito sobre as imagens construídas, como justificado em `docs/plano.m
 
 **I-05, investigar.** A falta de `HEALTHCHECK` nos Dockerfiles afeta disponibilidade, não confidencialidade ou integridade; o compose já define healthchecks para `postgres` e `ia`, e a `api` tem `HEALTHCHECK` no próprio Dockerfile.
 
-**I-07, falso negativo das ferramentas.** Nenhum scanner reclamou de `python:3.12-slim`, `maven:3.9-eclipse-temurin-21` ou `postgres:16-alpine`, porque o `CKV_DOCKER_7` só procura `latest`. Mesmo assim, são tags mutáveis: o mesmo Dockerfile pode gerar imagens diferentes em dias diferentes, e a aula recomenda fixar por digest (*N-Supply, item 7*). O próprio pipeline já usa digest para os scanners. Para a aplicação, ver a seção de pendências do `docs/progresso.md`.
+**I-07, falso negativo das ferramentas.** Nenhum scanner reclamou de `python:3.12-slim`, `maven:3.9-eclipse-temurin-21` ou `postgres:16-alpine`, porque o `CKV_DOCKER_7` só procura `latest`. Mesmo assim, são tags mutáveis: o mesmo Dockerfile pode gerar imagens diferentes em dias diferentes, e a aula recomenda fixar por digest (*N-Supply, item 7*). O próprio pipeline já usava digest para os scanners; para a aplicação, fixei por digest as imagens base dos três Dockerfiles e a do Postgres no compose, mantendo a tag como referência legível (PR próprio, depois do ciclo). O custo dessa decisão é que as atualizações de segurança da imagem base deixam de entrar sozinhas: passam a exigir trocar o digest num PR, o que o SCA (pacotes do SO) ajuda a sinalizar.
 
 **I-08, falha operacional real.** Na primeira execução, o KICS terminou com código 126 porque o workflow usava uma flag (`--disable-full-descriptions`) que não existe na versão 2.2.1. O job ficou "verde" no GitHub, porque coletar não é decidir, mas o gate marcou o IaC como `FALHA_DE_ANALISE` com a mensagem "kics: código de saída 126 indica erro de execução", e não como "sem achados". É exatamente a distinção do §4.2, observada sem simulação. A correção foi remover a flag (commit `eaf5771`).
 
