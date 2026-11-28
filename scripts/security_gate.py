@@ -27,6 +27,7 @@ APROVADO, BLOQUEADO, FALHA = "APROVADO", "BLOQUEADO", "FALHA_DE_ANALISE"
 CAMPOS_EXCECAO = ("id", "tipo", "categoria", "regra", "alvo", "justificativa", "evidencia",
                   "risco_residual", "controles_compensatorios", "responsavel", "criada_em", "revisar_ate")
 TIPOS_EXCECAO = ("falso_positivo", "nao_aplicavel", "risco_aceito", "fail_open")
+CURINGA_PERMITIDO = re.compile(r"[0-9a-f]{40}:[^*]+:[a-z0-9-]+:\*")
 UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 
@@ -118,9 +119,13 @@ def avaliar_secrets(d: Path, pol: dict, res: ResultadoCategoria):
     if not isinstance(dados, list):
         raise FalhaDeAnalise("gitleaks.json não é uma lista de achados")
     varridos = int(st.get("commits_varridos") or 0)
-    res.cobertura = {"commits_varridos": varridos, "commits_no_historico": st.get("commits_no_historico")}
-    if varridos < pol.get("commits_minimos", 1):
-        raise FalhaDeAnalise(f"Gitleaks varreu {varridos} commits; o histórico não foi analisado")
+    esperados = int(st.get("commits_sem_merge") or 0)
+    res.cobertura = {"commits_varridos": varridos, "commits_sem_merge": esperados,
+                     "commits_no_historico": st.get("commits_no_historico"), "checkout_raso": st.get("checkout_raso")}
+    if pol.get("exigir_historico_completo", True) and str(st.get("checkout_raso")).lower() != "false":
+        raise FalhaDeAnalise("checkout raso ou não informado: o histórico completo não estava disponível")
+    if esperados < 1 or varridos < esperados:
+        raise FalhaDeAnalise(f"Gitleaks varreu {varridos} de {esperados} commits: o histórico não foi analisado por inteiro")
     for a in dados:
         res.achados.append(Achado("secrets", "gitleaks", a.get("RuleID", "?"), a.get("Fingerprint", "?"),
                                   "ALTA", f"{a.get('File')}:{a.get('StartLine')} (commit {str(a.get('Commit'))[:8]})",
@@ -131,11 +136,12 @@ def avaliar_sca(d: Path, pol: dict, res: ResultadoCategoria):
     st = ler_status(d, "status.json")
     res.ferramentas.append(f"{st['ferramenta']} {st.get('versao', '?')}")
     exigir_exit(st, {0})
-    enr_path = d / "enriquecimento.json"
-    enr = ler_json(enr_path) if enr_path.is_file() else {"ok": False}
-    kev = set(enr.get("kev", [])) if enr.get("ok") else set()
-    epss = enr.get("epss", {}) if enr.get("ok") else {}
-    res.cobertura["enriquecimento_kev_epss"] = "ok" if enr.get("ok") else "indisponível (regra conservadora)"
+    enr = ler_json(d / "enriquecimento.json")
+    if not enr.get("ok"):
+        raise FalhaDeAnalise(f"enriquecimento CISA KEV/EPSS indisponível ({enr.get('erro', 'sem detalhe')}): "
+                             "sem ele não há como aplicar a política de SCA")
+    kev, epss = set(enr.get("kev", [])), enr.get("epss", {})
+    res.cobertura["enriquecimento_kev_epss"] = f"ok (KEV {enr.get('kev_versao', '?')})"
     for imagem, tipos in pol["alvos_obrigatorios"].items():
         dados = ler_json(d / f"trivy-{imagem}.json")
         resultados = dados.get("Results")
@@ -154,29 +160,27 @@ def avaliar_sca(d: Path, pol: dict, res: ResultadoCategoria):
                 ach = Achado("sca", "trivy", cve, f"{imagem}:{v.get('PkgName')}@{v.get('InstalledVersion')}", sev,
                              f"{v.get('PkgName')} {v.get('InstalledVersion')} -> {v.get('FixedVersion') or 'sem correção'}"
                              f" [{classe}] EPSS={epss.get(cve, 'n/d')}")
-                ach.decisao, ach.motivo = decidir_cve(pol, classe, sev, corrigida, cve in kev,
-                                                      epss.get(cve), bool(enr.get("ok")))
+                ach.decisao, ach.motivo = decidir_cve(pol, classe, sev, corrigida, cve in kev, epss.get(cve))
                 res.achados.append(ach)
 
 
-def decidir_cve(pol, classe, sev, corrigida, em_kev, epss, enriquecido):
+def decidir_cve(pol, classe, sev, corrigida, em_kev, epss):
     if em_kev and pol.get("bloquear_kev", True):
         return BLOQUEAR, "CVE no catálogo CISA KEV (exploração conhecida)"
+    if sev not in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
+        return INVESTIGAR, f"severidade {sev}: sem classificação, exige triagem manual"
     if classe == "os-pkgs":
         if sev in pol["so"]["bloquear_com_correcao"] and corrigida:
             return BLOQUEAR, f"pacote do SO {sev} com correção disponível"
         if sev in pol["so"]["investigar"]:
             return INVESTIGAR, f"pacote do SO {sev}: depende da imagem base"
-        return LIBERAR, "pacote do SO de baixa severidade"
+        return LIBERAR, f"pacote do SO {sev}, fora das severidades que exigem ação"
     if sev in pol["bloquear_com_correcao"] and corrigida:
         return BLOQUEAR, f"biblioteca de runtime {sev} com correção disponível"
     if sev in pol["bloquear_com_correcao"]:
         return INVESTIGAR, f"biblioteca de runtime {sev} sem correção disponível"
-    if sev == "MEDIUM" and corrigida:
-        if not enriquecido:
-            return BLOQUEAR, "MEDIUM com correção e EPSS indisponível (regra conservadora)"
-        if epss is not None and float(epss) >= pol["epss_limite_media"]:
-            return BLOQUEAR, f"MEDIUM com correção e EPSS {epss} >= {pol['epss_limite_media']}"
+    if sev == "MEDIUM" and corrigida and epss is not None and float(epss) >= pol["epss_limite_media"]:
+        return BLOQUEAR, f"MEDIUM com correção e EPSS {epss} >= {pol['epss_limite_media']}"
     return LIBERAR, "severidade e probabilidade de exploração baixas"
 
 
@@ -211,8 +215,10 @@ def avaliar_sast(d: Path, pol: dict, res: ResultadoCategoria):
             ach.decisao, ach.motivo = BLOQUEAR, f"{sev} em código exposto por HTTP"
         elif sev == "INFO":
             ach.decisao, ach.motivo = LIBERAR, "informativo"
-        else:
+        elif sev == "WARNING":
             ach.decisao, ach.motivo = INVESTIGAR, f"{sev} fora da superfície exposta"
+        else:
+            ach.decisao, ach.motivo = INVESTIGAR, f"severidade {sev} desconhecida pela política: triagem manual"
         res.achados.append(ach)
 
 
@@ -269,6 +275,16 @@ def avaliar_dast(d: Path, pol: dict, res: ResultadoCategoria):
     seed = ler_json(d / "seed.json")
     if not seed.get("seed_ok"):
         raise FalhaDeAnalise("seed da API falhou: a aplicação não respondeu ao fluxo funcional antes do scan")
+    usuarios = ler_json(d / "usuarios.json")
+    for svc in pol.get("containers_nao_root", []):
+        uid = str(usuarios.get(svc, "")).strip()
+        if not uid.isdigit():
+            raise FalhaDeAnalise(f"não foi possível verificar o usuário do container {svc} em execução")
+        res.cobertura[f"uid_{svc}"] = uid
+        if uid == "0":
+            res.achados.append(Achado("dast", "docker", "container-root-em-execucao", svc, "ALTA",
+                                      f"processo principal do container {svc} roda com uid 0",
+                                      BLOQUEAR, "regressão do ciclo CKV_DOCKER_3: container exposto rodando como root"))
     for alvo, exigidos in pol["alcance_obrigatorio"].items():
         codigo = (d / f"zap-{alvo}.exit")
         rc = int(codigo.read_text().strip()) if codigo.is_file() else None
@@ -286,13 +302,18 @@ def avaliar_dast(d: Path, pol: dict, res: ResultadoCategoria):
             if not vistos or (e.get("exige_2xx") and not ok2xx):
                 raise FalhaDeAnalise(
                     f"ZAP ({alvo}) não alcançou {e['metodo']} {e['caminho']}" + (" com resposta 2xx" if vistos else ""))
+            total = sum(x["mensagens"] for x in vistos)
+            if total < e.get("min_requisicoes", 1):
+                raise FalhaDeAnalise(f"ZAP ({alvo}) enviou só {total} requisições a {e['metodo']} {e['caminho']} "
+                                     f"(mínimo {e['min_requisicoes']}): o endpoint não foi efetivamente testado")
+        templates = templates_openapi(d / f"openapi-{alvo}.json")
         relatorio = ler_json(d / f"zap-{alvo}.json")
         if not isinstance(relatorio.get("site"), list) or not relatorio["site"]:
             raise FalhaDeAnalise(f"zap-{alvo}.json sem sites analisados")
         for site in relatorio["site"]:
             for a in site.get("alerts", []):
                 risco, conf = int(a.get("riskcode", 0)), int(a.get("confidence", 0))
-                locais = sorted({f"{i.get('method')} {UUID.sub('{id}', i.get('uri', '').split('?')[0].replace(site.get('@name', ''), '') or '/')}"
+                locais = sorted({f"{i.get('method')} {normalizar_caminho(i.get('uri', ''), templates)}"
                                  for i in a.get("instances", [])}) or ["?"]
                 for local in locais:
                     ach = Achado("dast", "zap", str(a.get("pluginid")), f"{alvo}:{local}", a.get("riskdesc", "?"),
@@ -308,6 +329,26 @@ def avaliar_dast(d: Path, pol: dict, res: ResultadoCategoria):
                     else:
                         ach.decisao, ach.motivo = INVESTIGAR, "risco baixo/médio fora da lista de bloqueio"
                     res.achados.append(ach)
+
+
+def templates_openapi(caminho: Path) -> list:
+    if not caminho.is_file():
+        return []
+    try:
+        paths = json.loads(caminho.read_text(encoding="utf-8")).get("paths", {})
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return []
+    padroes = [(p.count("{"), re.compile("^" + re.sub(r"\\\{[^/]+?\\\}", "[^/]+", re.escape(p)) + "/?$"), p) for p in paths]
+    return [(r, p) for _, r, p in sorted(padroes, key=lambda x: x[0])]
+
+
+def normalizar_caminho(uri: str, templates: list) -> str:
+    caminho = re.sub(r"^[a-z]+://[^/]+", "", uri.split("?")[0]) or "/"
+    for regex, template in templates:
+        if regex.match(caminho):
+            return template
+    caminho = UUID.sub("{id}", caminho)
+    return caminho if not templates else "(caminho fora da especificação)"
 
 
 AVALIADORES = {"secrets": avaliar_secrets, "sca": avaliar_sca, "sast": avaliar_sast,
@@ -334,8 +375,9 @@ def carregar_excecoes(caminho: Path, max_dias: int) -> list[dict]:
         criada, revisar = dt.date.fromisoformat(str(e["criada_em"])), dt.date.fromisoformat(str(e["revisar_ate"]))
         if (revisar - criada).days > max_dias:
             raise ErroDeConfiguracao(f"exceção {e['id']}: prazo de revisão maior que {max_dias} dias")
-        if e["tipo"] != "fail_open" and e["alvo"].strip() in ("*", "**"):
-            raise ErroDeConfiguracao(f"exceção {e['id']}: alvo genérico demais")
+        if e["tipo"] != "fail_open" and "*" in e["alvo"] and not CURINGA_PERMITIDO.fullmatch(e["alvo"]):
+            raise ErroDeConfiguracao(f"exceção {e['id']}: curinga só é aceito no fim de um alvo de secrets "
+                                     "preso a um commit e um arquivo (commit:arquivo:regra:*)")
     return excecoes
 
 
@@ -344,6 +386,10 @@ def aplicar_excecoes(resultados: dict, excecoes: list[dict], hoje: dt.date) -> t
     for e in excecoes:
         vencida = dt.date.fromisoformat(str(e["revisar_ate"])) < hoje
         usada = False
+        if e["categoria"] == "manual":
+            if vencida:
+                vencidas.append(e["id"])
+            continue
         res = resultados.get(e["categoria"])
         if res is None:
             orfas.append(e["id"])
