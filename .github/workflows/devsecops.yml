@@ -194,7 +194,8 @@ jobs:
     permissions:
       contents: read
     env:
-      DAST_URL_API: http://api:8080
+      # SIMULAÇÃO CONTROLADA (PR de demonstração, não fazer merge): porta onde nada escuta.
+      DAST_URL_API: http://api:9999
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -274,6 +275,7 @@ jobs:
       - name: Decisão
         env:
           GATE_TESTS: ${{ needs.gate-tests.result }}
+          SIMULACAO: "dast-alvo-inacessivel (PR de simulação controlada, não fazer merge)"
         run: |
           if [ "$GATE_TESTS" != "success" ]; then
             echo "Os testes do gate não passaram ($GATE_TESTS): a decisão não é confiável." | tee -a "$GITHUB_STEP_SUMMARY"
