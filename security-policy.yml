@@ -1,5 +1,5 @@
 versao: 1
-max_dias_excecao: 30
+max_dias_excecao: 15
 categorias_obrigatorias: [secrets, sca, sast, iac, dast]
 
 secrets:

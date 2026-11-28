@@ -17,7 +17,7 @@ excecoes:
     controles_compensatorios: "Gitleaks continua varrendo todo o histórico a cada execução."
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
+    revisar_ate: 2026-12-13
 
   - id: EXC-002
     tipo: falso_positivo
@@ -29,12 +29,12 @@ excecoes:
       diagnóstico que explicava o alerta citava literalmente a assinatura do construtor.
     evidencia: >-
       Execução 46198982938 (security-gate) e git show 99ce2c2:docs/diagnostico.md, linha 44.
-      O texto foi reescrito sem a citação no commit seguinte. Ver docs/triagem.md, achado S-02.
+      O texto foi reescrito sem a citação no commit a6d95f5. Ver docs/triagem.md, achado S-02.
     risco_residual: "Nenhum: o trecho é prosa em Markdown, sem valor secreto."
     controles_compensatorios: "O texto atual do diagnóstico não reproduz mais o padrão."
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
+    revisar_ate: 2026-12-13
 
   - id: EXC-003
     tipo: falso_positivo
@@ -46,12 +46,12 @@ excecoes:
       deste arquivo, que citava a assinatura do construtor.
     evidencia: >-
       Execução 46198982938 (security-gate) e git show 13b8a45:security-exceptions.yml,
-      linha 9. Reescrito sem a citação. Ver docs/triagem.md, achado S-02.
+      linha 9. Reescrito sem a citação no commit a6d95f5. Ver docs/triagem.md, achado S-02.
     risco_residual: "Nenhum: o trecho é texto de justificativa, sem valor secreto."
     controles_compensatorios: "As justificativas atuais não reproduzem mais o padrão."
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
+    revisar_ate: 2026-12-13
 
   - id: EXC-004
     tipo: nao_aplicavel
@@ -59,23 +59,27 @@ excecoes:
     regra: CVE-2026-47884
     alvo: "api:org.springframework:spring-webmvc@6.2.19"
     justificativa: >-
-      A falha (SSRF/RCE) exige uma aplicação Spring MVC que use XsltView e tenha um
-      mapeamento "/**" que resolva views sem nome explícito. A API do ref-core só tem
-      @RestController que devolvem JSON; não há XsltView, ViewResolver, ModelAndView nem
-      @Controller de views. A correção existe apenas na linha 7.x do Spring Framework
-      (Spring Boot 4), uma migração de versão maior fora do escopo desta entrega.
+      A falha (SSRF/RCE) exige uma aplicação Spring MVC que renderize views com XsltView,
+      o que depende de um bean XsltViewResolver declarado explicitamente (o Spring Boot não
+      o autoconfigura), e um mapeamento "/**" que resolva views sem nome explícito. A API do
+      ref-core só tem @RestController que devolvem JSON, e o BasicErrorController do Spring
+      Boot usa nome de view explícito. A versão corrigida da linha 6.2 (6.2.20) só existe no
+      suporte comercial; não há correção aberta fora do Spring Framework 7 (Spring Boot 4),
+      uma migração de versão maior fora do escopo desta entrega.
     evidencia: >-
-      grep -rn "Xslt|ViewResolver|ModelAndView|@Controller" --include=*.java sem resultados;
-      descrição da NVD para CVE-2026-47884; EPSS 0,006. Ver docs/triagem.md, achado D-03.
+      grep -rnE "Xslt|ViewResolver|ModelAndView|@Controller" --include=*.java sem resultados;
+      descrição e configurações afetadas da CVE na NVD; EPSS 0,006. Ver docs/triagem.md, D-03.
     risco_residual: >-
-      Se alguém introduzir renderização de views XSLT, a condição passa a existir. A
-      biblioteca vulnerável continua no classpath.
+      A biblioteca vulnerável continua no classpath; se alguém introduzir renderização XSLT,
+      a condição passa a existir.
     controles_compensatorios: >-
-      SAST e revisão por PR em todo código novo; DAST a cada execução; a exceção é por
-      CVE e versão exata, e qualquer outra CVE crítica no mesmo pacote continua bloqueando.
+      A regra local recurso-condicionante-de-cve-excetuada (Semgrep, severidade ERROR,
+      bloqueante) acusa qualquer uso de XsltView, XsltViewResolver, SseEmitter ou
+      FragmentsRendering. A exceção é por CVE e versão exatas; qualquer outra CVE crítica no
+      mesmo pacote continua bloqueando.
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
+    revisar_ate: 2026-12-13
 
   - id: EXC-005
     tipo: nao_aplicavel
@@ -84,61 +88,13 @@ excecoes:
     alvo: "api:org.springframework:spring-webmvc@6.2.19"
     justificativa: >-
       A falha afeta aplicações que usam Server-Sent Events com renderização de fragmentos
-      de view. A API do ref-core não usa SSE nem views; responde só JSON síncrono. A
-      correção existe apenas no Spring Framework 7.x.
+      de view (FragmentsRendering). A API do ref-core não usa SSE nem views; responde só
+      JSON síncrono. Não há correção aberta na linha 6.2 (só no Spring Framework 7).
     evidencia: >-
-      grep -rn "SseEmitter|FragmentsRendering|ModelAndView" --include=*.java sem resultados;
+      grep -rnE "SseEmitter|FragmentsRendering|ModelAndView" --include=*.java sem resultados;
       descrição da NVD para CVE-2026-47890. Ver docs/triagem.md, achado D-04.
     risco_residual: "Passa a existir se SSE com fragmentos de view for introduzido."
     controles_compensatorios: "Os mesmos de EXC-004."
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
-
-  - id: EXC-006
-    tipo: nao_aplicavel
-    categoria: dast
-    regra: "40042"
-    alvo: "api:GET /actuator/health"
-    justificativa: >-
-      O ZAP alerta porque encontrou um endpoint do Spring Actuator. A política bloqueia essa
-      classe porque endpoints como env e heapdump vazam credenciais. Aqui só o health está
-      exposto, sem detalhes, e a página de descoberta /actuator está desativada; o health é
-      necessário para o healthcheck do container.
-    evidencia: >-
-      curl no ambiente do compose: /actuator/health 200 {"status":"UP"}; /actuator,
-      /actuator/env, /actuator/heapdump e /actuator/beans 404. application.yml desativa a
-      descoberta. Ver docs/triagem.md, achado A-01.
-    risco_residual: >-
-      Revela que a aplicação é Spring Boot e que está no ar (fingerprinting).
-    controles_compensatorios: >-
-      A exceção vale só para GET /actuator/health; qualquer outro endpoint do Actuator que
-      o ZAP encontrar continua bloqueando.
-    responsavel: Beatriz Repette
-    criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
-
-  - id: EXC-007
-    tipo: risco_aceito
-    categoria: iac
-    regra: CKV_DOCKER_3
-    alvo: docker/Dockerfile
-    justificativa: >-
-      A imagem app roda os benchmarks e a demo em lote, sob demanda, com docker compose run
-      --rm na máquina do desenvolvedor. Não publica portas, não faz parte do ambiente do
-      DAST e não recebe entrada de rede. Ela depende do repositório Maven montado em /root
-      durante o build, e corrigir isso exige reestruturar a imagem (separar build e runtime e
-      tirar o Maven do runtime), o que fica registrado como melhoria. A mesma regra foi
-      corrigida, e não aceita, na imagem da API de IA, que é exposta por HTTP.
-    evidencia: >-
-      docker-compose.yml (serviço app sem ports e com command de lote); docker/Dockerfile e
-      docker/app-entrypoint.sh. Ver docs/triagem.md, achado I-02.
-    risco_residual: >-
-      Um código malicioso que chegasse ao benchmark rodaria como root dentro do container,
-      com mais facilidade de escapar ou de alterar o volume montado de resultados.
-    controles_compensatorios: >-
-      Container efêmero (--rm), sem portas publicadas, só com o código do próprio
-      repositório, já analisado por SAST e SCA no mesmo pipeline.
-    responsavel: Beatriz Repette
-    criada_em: 2026-11-28
-    revisar_ate: 2026-12-28
+    revisar_ate: 2026-12-13

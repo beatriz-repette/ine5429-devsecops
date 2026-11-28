@@ -66,7 +66,7 @@ def rodar(art, exc, hoje=HOJE):
 def excecao(**kw):
     base = {"id": "EXC-T", "tipo": "risco_aceito", "categoria": "iac", "regra": "CKV_DOCKER_3",
             "alvo": "demo-ia/Dockerfile", "justificativa": "j", "evidencia": "e", "risco_residual": "r",
-            "controles_compensatorios": "c", "responsavel": "b", "criada_em": "2026-11-20", "revisar_ate": "2026-12-10"}
+            "controles_compensatorios": "c", "responsavel": "b", "criada_em": "2026-11-25", "revisar_ate": "2026-12-05"}
     base.update(kw)
     return base
 
@@ -187,7 +187,7 @@ def test_excecao_de_outro_arquivo_nao_libera(art, exc):
 
 def test_excecao_vencida_bloqueia(art, exc):
     com_root(art)
-    exc.write_text(yaml.safe_dump({"excecoes": [excecao(criada_em="2026-11-01", revisar_ate="2026-11-20")]}))
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(criada_em="2026-11-01", revisar_ate="2026-11-10")]}))
     r = rodar(art, exc)
     assert r["decisao"] == "REPROVADO"
     assert r["excecoes_vencidas"] == ["EXC-T"]
@@ -195,7 +195,7 @@ def test_excecao_vencida_bloqueia(art, exc):
 
 
 def test_excecao_vencida_bloqueia_mesmo_sem_achado_bloqueante(art, exc):
-    exc.write_text(yaml.safe_dump({"excecoes": [excecao(criada_em="2026-11-01", revisar_ate="2026-11-20")]}))
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(criada_em="2026-11-01", revisar_ate="2026-11-10")]}))
     assert rodar(art, exc)["decisao"] == "REPROVADO"
 
 
