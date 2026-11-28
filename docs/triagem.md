@@ -8,6 +8,7 @@ Esta triagem parte da primeira execução completa do pipeline, a `46198982938` 
 | --- | --- | --- | --- | --- | --- |
 | S-01 | Secrets | `generic-api-key` em `CAKeyMaterial.java:18` (commit `7bf1e75`) | falso positivo | exceção EXC-001 | histórico |
 | S-02 | Secrets | o mesmo padrão reproduzido na minha documentação | falso positivo | exceções EXC-002/003 e texto reescrito | histórico |
+| S-03 | Secrets | `generic-api-key` em IDs aleatórios do relatório HTML do ZAP que eu versionei | falso positivo | exceção EXC-008 e arquivo retirado | histórico |
 | D-01 | SCA | CVE-2025-24813, Tomcat 10.1.31 (KEV, EPSS 0,91) | risco aplicável (exploração conhecida) | corrigido | imagem `api` |
 | D-02 | SCA | 11 CRITICAL e 37 HIGH na pilha do Spring Boot 3.3.5 | risco aplicável | corrigido | imagem `api` |
 | D-03 | SCA | CVE-2026-47884, `spring-webmvc` 6.2.19 (CRITICAL) | confirmado, não aplicável | exceção EXC-004 | imagem `api` |
@@ -42,6 +43,8 @@ Esta triagem parte da primeira execução completa do pipeline, a `46198982938` 
 **S-01, falso positivo.** O Gitleaks varreu 40 commits (o histórico tinha 43; ele não conta merges sem diff próprio nem o commit `cd6c9b1`, que só altera um PDF) e apontou `generic-api-key` em `ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java:18`, commit `7bf1e75`. A linha é a assinatura do construtor: o nome do parâmetro do provedor de chaves ativa o padrão "key" e o "valor" capturado é o nome de tipo do certificado. Não existe valor secreto ali, então a condição apontada não se confirma. Como o Gitleaks varre o histórico, o achado vai reaparecer em toda execução; por isso a exceção EXC-001 aponta o *fingerprint* exato (commit, arquivo, regra, linha), e não o arquivo ou a regra inteira. Um segredo real no mesmo arquivo continuaria bloqueando.
 
 **S-02, falso positivo induzido pela própria documentação.** A primeira execução também bloqueou em `docs/diagnostico.md:44` (commit `99ce2c2`) e `security-exceptions.yml:9` (commit `13b8a45`): ao explicar o falso positivo, eu citei a assinatura literalmente e reproduzi o padrão. É um bom exemplo de como uma exceção mal pensada vira ruído: em vez de afrouxar a regra, reescrevi os textos sem a citação e registrei exceções só para os dois *fingerprints* históricos, que não podem ser apagados sem reescrever o histórico.
+
+**S-03, falso positivo induzido pela evidência.** Na quarta execução (`46201698178`), o gate bloqueou seis achados em `docs/evidencias/dast/zap-api.html`, o relatório bruto do ZAP que eu tinha versionado como evidência. As linhas contêm URLs geradas pelo próprio scan, com identificadores numéricos aleatórios e URLs de sondagem de metadados de nuvem, e não credenciais. Retirei o arquivo da árvore, passei a versionar só resumos selecionados (os relatórios brutos ficam como artefatos do CI) e registrei a exceção EXC-008, restrita àquele arquivo naquele commit. É o segundo caso em que algo que eu mesma escrevi disparou o controle, o que mostra que o Gitleaks varre de fato tudo o que entra no histórico, inclusive a documentação.
 
 ## SCA
 

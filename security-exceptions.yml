@@ -98,3 +98,28 @@ excecoes:
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
     revisar_ate: 2026-12-13
+
+  - id: EXC-008
+    tipo: falso_positivo
+    categoria: secrets
+    regra: generic-api-key
+    alvo: "27d0b74c36c3bb090d2d4474f571592841bc546a:docs/evidencias/dast/zap-api.html:generic-api-key:*"
+    justificativa: >-
+      O relatório HTML do ZAP guardado como evidência contém URLs geradas pelo próprio scan:
+      identificadores numéricos aleatórios (por exemplo /atos/3296425140436090323) e as URLs
+      de sondagem de metadados de nuvem (/opc/v1/instance/). A regra genérica tratou esses
+      números como chaves. Não há credencial no arquivo.
+    evidencia: >-
+      Execução 46201698178 (security-gate), 6 achados nas linhas 1465, 1609, 2005, 2010, 2041
+      e 2046 de docs/evidencias/dast/zap-api.html no commit 27d0b74; conteúdo de cada linha
+      conferido. Ver docs/triagem.md, achado S-03.
+    risco_residual: >-
+      Nenhum. O curinga cobre só as linhas desse arquivo nesse commit, que é imutável; o
+      arquivo foi retirado da árvore no commit seguinte, e qualquer outro arquivo ou commit
+      continua sendo analisado normalmente.
+    controles_compensatorios: >-
+      Relatórios brutos dos scanners deixam de ser versionados; ficam como artefatos do CI,
+      e o repositório guarda só resumos selecionados.
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-28
+    revisar_ate: 2026-12-13
