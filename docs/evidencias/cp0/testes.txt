@@ -1,0 +1,19 @@
+# CP0 — saída de 'mvn -B verify' (Java 21 em container), 2026-11-28T19:26:28-03:00
+# Linha de base no commit 1a8a6d0: 7 testes unitários + 19 de integração = 26, todos passando.
+# Após a adaptação: 7 + 21 (19 originais + 2 de AtoControllerIT) = 28.
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in br.ufsc.labrec.poc.ac.asn1.OneTimeCertificateHashTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.198 s -- in br.ufsc.labrec.poc.ac.issuer.BCOTCIssuerEndToEndTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.953 s -- in br.ufsc.ref.core.AtoSubmissionServiceIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.655 s -- in br.ufsc.ref.core.NinBlocoRepositoryIT
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.637 s -- in br.ufsc.ref.core.HashChainIT
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.638 s -- in br.ufsc.ref.core.ImutabilidadeIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.387 s -- in br.ufsc.ref.core.ServentiaRepositoryIT
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.555 s -- in br.ufsc.ref.core.AtoRegistralRepositoryIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.687 s -- in br.ufsc.ref.core.AtoControllerIT
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+[INFO] poc-otc-ref ........................................ SUCCESS [  0.002 s]
+[INFO] AC Emissora de OTCs ................................ SUCCESS [  1.500 s]
+[INFO] ref-core ........................................... SUCCESS [ 26.384 s]
+[INFO] Benchmark de Desempenho Criptográfico .............. SUCCESS [  0.413 s]
+[INFO] BUILD SUCCESS

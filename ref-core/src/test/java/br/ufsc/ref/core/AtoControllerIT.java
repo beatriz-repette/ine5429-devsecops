@@ -88,5 +88,8 @@ class AtoControllerIT {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/atos/{id}", "00000000-0000-0000-0000-000000000000"))
                 .andExpect(status().isNotFound());
+        mvc.perform(get("/atos/{id}", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Invalid UUID"))));
     }
 }

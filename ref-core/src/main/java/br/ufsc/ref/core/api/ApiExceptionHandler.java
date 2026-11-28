@@ -11,7 +11,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail regraDeNegocio(IllegalArgumentException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Tipo de ato ou participantes incompatíveis com o modelo do ato");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

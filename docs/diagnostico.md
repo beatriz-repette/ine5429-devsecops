@@ -12,23 +12,23 @@ Este documento confere, direto no código e com comandos reais, os cinco requisi
 
 **4. Arquivo de infraestrutura analisável.** Atendido: `docker/Dockerfile` (imagem `app`, Maven + SoftHSM2), `demo-ia/Dockerfile` (FastAPI), `docker-compose.yml` e, após a adaptação, `docker/api.Dockerfile`. Confirmado que os dois Dockerfiles originais não têm `USER` nem `HEALTHCHECK` e usam tags mutáveis.
 
-**5. Execução em ambiente sob controle.** Atendido: tudo sobe com `docker compose` na máquina local e no runner efêmero do GitHub Actions. Nenhum serviço externo é necessário.
+**5. Execução em ambiente sob controle.** Atendido: tudo sobe com `docker compose` na máquina local, e o mesmo compose será usado no runner efêmero do GitHub Actions pelo job de DAST (CP2). Nenhum serviço externo é necessário.
 
 ## Adaptação mínima (autorizada na Parte 0.3)
 
 A adaptação se limitou a expor por HTTP o serviço que já existia (`AtoSubmissionService`), sem alterar sua lógica:
 
 - `ref-core/pom.xml`: `spring-boot-starter-web`, `spring-boot-starter-actuator` (só `/actuator/health`, usado no healthcheck) e `springdoc-openapi-starter-webmvc-api` 2.6.0, que publica a especificação OpenAPI em `/v3/api-docs` para o ZAP fazer *API scan*. Escolhi a variante `-api`, sem Swagger UI, para não acrescentar superfície que a aplicação não precisa. O `spring-boot-maven-plugin` ganhou um `repackage` com classificador `exec`, de modo que o jar comum continua servindo de dependência para o módulo `benchmark` e o jar executável é um artefato à parte.
-- `ref-core/src/main/java/br/ufsc/ref/core/api/`: `AtoController` (`POST /atos`, `GET /atos/{id}`, `GET /atos/{id}/verificacao`), `ServentiaController` (`POST /serventias`, `GET /serventias/{id}`, necessário porque um ato exige uma serventia existente e não havia como criá-la por HTTP), DTOs com Bean Validation (CPF com 11 dígitos, tamanhos iguais às colunas, datas não futuras) e um `ApiExceptionHandler` que transforma erros de regra de negócio em 400 e violações de integridade em 409 sem expor mensagens do banco.
+- `ref-core/src/main/java/br/ufsc/ref/core/api/`: `AtoController` (`POST /atos`, `GET /atos/{id}`, `GET /atos/{id}/verificacao`), `ServentiaController` (`POST /serventias`, `GET /serventias/{id}`, necessário porque um ato exige uma serventia existente e não havia como criá-la por HTTP), DTOs com Bean Validation (CPF com 11 dígitos, tamanhos iguais às colunas, datas não futuras) e um `ApiExceptionHandler` que transforma erros de regra de negócio em 400 e violações de integridade em 409 com mensagens fixas, sem ecoar a entrada nem expor mensagens do banco ou do JDK. Os demais erros seguem o formato RFC 7807 (`spring.mvc.problemdetails.enabled`), o `open-in-view` foi desligado e a página de descoberta do actuator (`/actuator`) foi desativada.
 - `TrilhaAuditoriaRepository.findByRegistroId`, para devolver a entrada da cadeia de hash do ato.
 - `docker/api.Dockerfile` (build multi-estágio, runtime só com JRE, usuário não-root, `HEALTHCHECK`) e o serviço `api` no compose, publicado só em `127.0.0.1:8080`.
 - `AtoControllerIT`: teste de integração do fluxo HTTP (sucesso, verificação, papel inválido, serventia inexistente, corpo inválido, ato inexistente).
 
-Não há autenticação na aplicação; isso é uma limitação conhecida, tratada na análise do DAST e no relatório.
+Não há autenticação na aplicação; isso é uma limitação conhecida, tratada na análise do DAST e no relatório. Outra limitação herdada da PoC é que a AC é gerada em memória a cada inicialização (`OtcConfig`): depois de reiniciar a API, `GET /atos/{id}/verificacao` de um ato antigo devolve `assinaturaDaAcValida: false`, porque a chave da AC mudou. Em produção a chave ficaria num HSM, como já indica o comentário em `OtcConfig`.
 
 ## Testes
 
-Antes da adaptação: 26 testes (7 unitários em `ac-otc`, 19 de integração em `ref-core`), todos passando. Depois: 28 (os mesmos 26 mais os 2 de `AtoControllerIT`), todos passando. Comando usado (Java 21 em container, porque a máquina local tem JDK 25):
+Antes da adaptação: 26 testes (7 unitários em `ac-otc`, 19 de integração em `ref-core`), todos passando. Depois: 28 (os mesmos 26 mais os 2 de `AtoControllerIT`), todos passando; a saída está em `docs/evidencias/cp0/testes.txt`. Comando usado (Java 21 em container, porque a máquina local tem JDK 25):
 
 ```
 docker run --rm -v "$PWD":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock \
