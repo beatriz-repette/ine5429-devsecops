@@ -1,0 +1,55 @@
+# CP0 — fluxo HTTP via docker compose (2026-11-28T19:27:58-03:00), branch cp0-api-http
+# Dados fictícios. Saída integral; o único corte é o PEM do certificado, encurtado (jq/sed) e marcado como '[PEM encurtado]'.
+$ curl -s localhost:8080/actuator/health
+{"status":"UP"}
+$ curl -s -X POST localhost:8080/serventias -d {...}
+{"id":"01a22445-ba20-7a39-8d41-4a2626651fab","cns":"123456","nome":"Cartório Fictício de Teste","municipio":"Florianópolis","uf":"SC"}
+$ curl -s -i -X POST localhost:8080/atos -d {...}
+HTTP/1.1 201 
+Location: http://localhost:8080/atos/01a22445-bb14-73fc-b16d-fd65ea53a8ca
+{
+  "id": "01a22445-bb14-73fc-b16d-fd65ea53a8ca",
+  "serventiaId": "01a22445-ba20-7a39-8d41-4a2626651fab",
+  "tipoAto": "NASCIMENTO",
+  "livro": "A",
+  "folha": "01",
+  "termo": "001",
+  "dataAto": "2026-11-28",
+  "operadorCpf": "12345678901",
+  "criadoEm": "2026-11-28T22:27:59.381007176Z",
+  "otc": {
+    "serial": "b11b34f1530eeeeb",
+    "fingerprint": "90ff79386f027d74346ca714a100adb36a7c63bf128151fa70a704bc4562f69b",
+    "docHash": "29d61c3b0418623b833ccc6382c867e48fa71c420c7fb43a6af860a387494d89",
+    "subjectDn": "C=BR,O=REF-RCPN,CN=12345678901",
+    "emitidoEm": "2026-11-28T22:27:59.380377459Z",
+    "certificadoPem": "-----BEGIN CERTIFICATE-----\nMIIBfjCCATCgAwIBAgIJALEbNPFTDu7rMAUGAytlcDA5MRgwFgYDVQQDDA9PTi...[PEM encurtado para a evidência]"
+  },
+  "trilha": {
+    "hashAnterior": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hashAtual": "1e359d723e2a6d0f2d8ed2a10e0399869568dd954efd6795b76d4f98a3377845",
+    "timestampUtc": "2026-11-28T22:27:59.381007Z"
+  }
+}
+$ curl -s localhost:8080/atos/{id}
+{"id":"01a22445-bb14-73fc-b16d-fd65ea53a8ca","serventiaId":"01a22445-ba20-7a39-8d41-4a2626651fab","tipoAto":"NASCIMENTO","livro":"A","folha":"01","termo":"001","dataAto":"2026-11-28","operadorCpf":"12345678901","criadoEm":"2026-11-28T22:27:59.381007Z","otc":{"serial":"b11b34f1530eeeeb","fingerprint":"90ff79386f027d74346ca714a100adb36a7c63bf128151fa70a704bc4562f69b","docHash":"29d61c3b0418623b833ccc6382c867e48fa71c420c7fb43a6af860a387494d89","subjectDn":"C=BR,O=REF-RCPN,CN=12345678901","emitidoEm":"2026-11-28T22:27:59.380377Z","certificadoPem":"-----BEGIN CERTIFICATE-----\nMIIBfjCCATCgAwIBAgIJALEbNPFTDu7rMAUGAytl...[PEM encurtado]"},"trilha":{"hashAnterior":"0000000000000000000000000000000000000000000000000000000000000000","hashAtual":"1e359d723e2a6d0f2d8ed2a10e0399869568dd954efd6795b76d4f98a3377845","timestampUtc":"2026-11-28T22:27:59.381007Z"}}
+HTTP 200
+$ curl -s localhost:8080/atos/{id}/verificacao
+{"atoId":"01a22445-bb14-73fc-b16d-fd65ea53a8ca","hashCanonicoConfere":true,"hashNoCertificadoConfere":true,"assinaturaDaAcValida":true,"registradoNaTrilha":true}
+$ psql: ato gravado em atos_registrais e entrada da cadeia em trilha_auditoria
+                  id                  |  tipo_ato  |     doc_hash     |   trilha_hash    
+--------------------------------------+------------+------------------+------------------
+ 01a22445-bb14-73fc-b16d-fd65ea53a8ca | NASCIMENTO | 29d61c3b0418623b | 1e359d723e2a6d0f
+(1 row)
+
+$ POST /atos com papel não admitido (esperado 400)
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Tipo de ato ou participantes incompatíveis com o modelo do ato","instance":"/atos"}
+HTTP 400
+$ POST /atos com CPF inválido (esperado 400)
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/atos"}
+HTTP 400
+$ GET /atos/abc (esperado 400 sem mensagem interna)
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Failed to convert 'id' with value: 'abc'","instance":"/atos/abc"}
+HTTP 400
+$ GET /v3/api-docs (rotas publicadas)
+["/atos","/atos/{id}","/atos/{id}/verificacao","/serventias","/serventias/{id}"]

@@ -4,6 +4,7 @@
 #   docker compose run --rm app demo     → demo integrada (IA → ato → OTC → trilha)
 #   docker compose run --rm app p3-db    → só o P3 end-to-end com Postgres
 #   docker compose run --rm graficos     → gera os PNGs a partir do JSON
+#   docker compose up -d api             → API HTTP do ref-core (POST /atos)
 #
 services:
 
@@ -31,6 +32,21 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: poc-otc-api:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ref_poc
+      SPRING_DATASOURCE_USERNAME: ref
+      SPRING_DATASOURCE_PASSWORD: ref
+    ports:
+      - "127.0.0.1:8080:8080"
 
   app:
     build:
