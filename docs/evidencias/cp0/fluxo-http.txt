@@ -1,0 +1,46 @@
+# CP0 — fluxo HTTP via docker compose (2026-11-28T19:15:51-03:00), commit base 1a8a6d0
+$ curl -s localhost:8080/actuator/health
+{"status":"UP"}
+$ POST /serventias
+{"id":"01a2243a-9f26-7beb-806d-581efa667ea4","cns":"123456","nome":"Cartório Fictício de Teste","municipio":"Florianópolis","uf":"SC"}
+$ POST /atos (dados fictícios)
+HTTP/1.1 201 
+Location: http://localhost:8080/atos/01a2243a-a006-7f21-9a61-516b9e00ddb2
+{
+  "id": "01a2243a-a006-7f21-9a61-516b9e00ddb2",
+  "serventiaId": "01a2243a-9f26-7beb-806d-581efa667ea4",
+  "tipoAto": "NASCIMENTO",
+  "livro": "A",
+  "folha": "01",
+  "termo": "001",
+  "dataAto": "2026-11-28",
+  "operadorCpf": "12345678901",
+  "criadoEm": "2026-11-28T22:15:51.558728296Z",
+  "otc": {
+    "serial": "7d82e4dae3707bff",
+    "fingerprint": "0899a02b4dee9f00e9043674d7fe12ba8fa8ed6b7324f6365c83c6e411470cfe",
+    "docHash": "bbd36b7c918a30ece4da7dac3e6c24da49ead0bf5163272ab08c7e4bfdb32d72",
+    "subjectDn": "C=BR,O=REF-RCPN,CN=12345678901",
+    "emitidoEm": "2026-11-28T22:15:51.558063652Z"
+  },
+  "trilha": {
+    "hashAnterior": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hashAtual": "9dd3b13f151e1764f7699d122aa67accaa9241371b56cee97b547c05af90c159",
+    "timestampUtc": "2026-11-28T22:15:51.558728Z"
+  }
+}
+$ GET /atos/{id}
+HTTP 200
+$ GET /atos/{id}/verificacao
+{"atoId":"01a2243a-a006-7f21-9a61-516b9e00ddb2","hashCanonicoConfere":true,"hashNoCertificadoConfere":true,"assinaturaDaAcValida":true,"registradoNaTrilha":true}
+$ psql: linha gravada em atos_registrais e trilha_auditoria
+                  id                  |  tipo_ato  |     doc_hash     |   trilha_hash    
+--------------------------------------+------------+------------------+------------------
+ 01a2243a-a006-7f21-9a61-516b9e00ddb2 | NASCIMENTO | bbd36b7c918a30ec | 9dd3b13f151e1764
+(1 row)
+
+$ POST /atos com papel inválido (esperado 400)
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Papel FALECIDO não é admitido em ato NASCIMENTO (admitidos: [REGISTRADO, MAE, PAI, TESTEMUNHA])","instance":"/atos"}
+HTTP 400
+$ GET /v3/api-docs (paths)
+["/atos","/atos/{id}","/atos/{id}/verificacao","/serventias","/serventias/{id}"]
