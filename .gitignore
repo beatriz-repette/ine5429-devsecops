@@ -24,3 +24,6 @@ target/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Variáveis locais (senha do Postgres)
+.env

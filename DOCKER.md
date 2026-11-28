@@ -12,6 +12,10 @@ preciso instalar Java, Maven, SoftHSM2 ou Python na máquina, só Docker.
 | `app`       | poc-otc-app (Java)      | Compila o projeto; roda benchmarks e a demo. SoftHSM2 embutido. |
 | `graficos`  | poc-otc-ia (one-shot)   | Gera os PNGs a partir do `benchmark_results.json`.          |
 
+## Senha do Postgres
+
+O compose lê `POSTGRES_PASSWORD` do ambiente ou de um `.env` (fora do git). Antes do primeiro uso: `cp .env.example .env` e troque o valor.
+
 ## Rodar o benchmark completo (one-shot)
 
 ```bash
