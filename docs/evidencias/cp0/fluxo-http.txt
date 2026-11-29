@@ -1,5 +1,5 @@
 # CP0 — fluxo HTTP via docker compose (2026-11-28T19:27:58-03:00), branch cp0-api-http
-# Dados fictícios. Saída integral; o único corte é o PEM do certificado, encurtado (jq/sed) e marcado como '[PEM encurtado]'.
+# Dados fictícios. Corpo das requisições omitido nos comandos (`-d {...}`) e PEM do certificado encurtado (marcado como "[PEM encurtado]"); o resto da saída é integral.
 $ curl -s localhost:8080/actuator/health
 {"status":"UP"}
 $ curl -s -X POST localhost:8080/serventias -d {...}
