@@ -225,7 +225,7 @@ def test_excecao_com_prazo_longo_e_recusada(art, exc):
         rodar(art, exc)
 
 
-@pytest.mark.parametrize("alvo", ["*", "demo-ia/*", "api:*", "*Dockerfile"])
+@pytest.mark.parametrize("alvo", ["*", "demo-ia/*", "api:*", "*Dockerfile", "api:[a-z]??????", "demo-ia/Dockerfil?"])
 def test_excecao_com_curinga_e_recusada(art, exc, alvo):
     exc.write_text(yaml.safe_dump({"excecoes": [excecao(alvo=alvo)]}))
     with pytest.raises(gate.ErroDeConfiguracao):
@@ -273,7 +273,8 @@ def test_endpoint_pouco_testado_e_falha(art, exc):
 
 def test_fail_open_explicito_converte_falha(art, exc):
     shutil.rmtree(art / "dast")
-    exc.write_text(yaml.safe_dump({"excecoes": [excecao(tipo="fail_open", categoria="dast", regra="FALHA_DE_ANALISE", alvo="*")]}))
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(tipo="fail_open", categoria="dast", regra="FALHA_DE_ANALISE",
+                                                        alvo="status.json ausente")]}))
     r = rodar(art, exc)
     assert r["decisao"] == "APROVADO"
     assert r["categorias"]["dast"]["falhas"][0].startswith("[fail-open EXC-T]")
@@ -362,3 +363,22 @@ def test_main_codigos_de_saida(art, exc, tmp_path):
 def test_excecoes_do_repositorio_sao_validas():
     pol = yaml.safe_load((RAIZ / "security-policy.yml").read_text())
     gate.carregar_excecoes(RAIZ / "security-exceptions.yml", pol["max_dias_excecao"])
+
+
+def test_fail_open_de_outra_falha_nao_vale(art, exc):
+    escrever(art / "dast/seed.json", {"seed_ok": False})
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(tipo="fail_open", categoria="dast", regra="FALHA_DE_ANALISE",
+                                                        alvo="status.json ausente")]}))
+    r = rodar(art, exc)
+    assert r["decisao"] == "REPROVADO" and r["categorias"]["dast"]["estado"] == gate.FALHA
+
+
+def test_curinga_fora_de_secrets_e_recusado(art, exc):
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(categoria="iac", alvo="a" * 40 + ":x:CKV_DOCKER_3:*")]}))
+    with pytest.raises(gate.ErroDeConfiguracao):
+        rodar(art, exc)
+
+
+def test_media_com_correcao_sem_epss_vai_para_investigacao(art, exc):
+    sca_com(art, [v("CVE-10", "MEDIUM", "2")], {"ok": True, "kev": [], "epss": {}})
+    assert rodar(art, exc)["categorias"]["sca"]["achados"][0]["decisao"] == gate.INVESTIGAR
