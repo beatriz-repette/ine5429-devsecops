@@ -1,0 +1,7 @@
+Este PR altera arquivos de controle:
+.github/workflows/devsecops.yml
+scripts/security_gate.py
+security-exceptions.yml
+security-policy.yml
+tests/test_security_gate.py
+##[error]Process completed with exit code 1.

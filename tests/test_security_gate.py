@@ -26,7 +26,8 @@ def status(ferramenta, exit_code=0, **extra):
 @pytest.fixture
 def art(tmp_path):
     a = tmp_path / "artefatos"
-    escrever(a / "secrets/status.json", status("gitleaks", commits_varridos=40, commits_no_historico=41))
+    escrever(a / "secrets/status.json", status("gitleaks", commits_varridos=40, commits_no_historico=43,
+                                                commits_sem_merge=40, checkout_raso="false"))
     escrever(a / "secrets/gitleaks.json", [])
     escrever(a / "sca/status.json", status("trivy"))
     escrever(a / "sca/enriquecimento.json", {"ok": True, "kev": [], "epss": {}})
@@ -43,11 +44,12 @@ def art(tmp_path):
     escrever(a / "iac/kics.json", {"queries": [], "files_scanned": 1})
     escrever(a / "dast/status.json", status("zap"))
     escrever(a / "dast/seed.json", {"seed_ok": True})
+    escrever(a / "dast/usuarios.json", {"api": "10001", "ia": "10001"})
     for alvo, eps in {"api": [("POST", "/atos"), ("GET", "/atos/{id}"), ("GET", "/atos/{id}/verificacao")],
                       "ia": [("POST", "/classificar")]}.items():
         escrever(a / f"dast/zap-{alvo}.exit", "0")
         escrever(a / f"dast/zap-{alvo}-alcance.json", {"total_mensagens": 10, "urls_distintas": 3, "endpoints": [
-            {"metodo": m, "caminho": c, "status": "201" if m == "POST" else "200", "mensagens": 5} for m, c in eps]})
+            {"metodo": m, "caminho": c, "status": "201" if m == "POST" else "200", "mensagens": 200} for m, c in eps]})
         escrever(a / f"dast/zap-{alvo}.json", {"site": [{"@name": f"http://{alvo}", "alerts": []}]})
     return a
 
@@ -127,8 +129,18 @@ def test_codigo_de_saida_de_erro_e_falha(art, exc):
 
 
 def test_historico_nao_varrido_e_falha(art, exc):
-    escrever(art / "secrets/status.json", status("gitleaks", commits_varridos=0))
+    escrever(art / "secrets/status.json", status("gitleaks", commits_varridos=0, commits_sem_merge=40, checkout_raso="false"))
     assert rodar(art, exc)["categorias"]["secrets"]["estado"] == gate.FALHA
+
+
+def test_historico_parcial_e_falha(art, exc):
+    escrever(art / "secrets/status.json", status("gitleaks", commits_varridos=39, commits_sem_merge=40, checkout_raso="false"))
+    assert "39 de 40" in rodar(art, exc)["categorias"]["secrets"]["falhas"][0]
+
+
+def test_checkout_raso_e_falha(art, exc):
+    escrever(art / "secrets/status.json", status("gitleaks", commits_varridos=1, commits_sem_merge=1, checkout_raso="true"))
+    assert "raso" in rodar(art, exc)["categorias"]["secrets"]["falhas"][0]
 
 
 def test_sast_sem_arquivo_obrigatorio_e_falha(art, exc):
@@ -213,10 +225,50 @@ def test_excecao_com_prazo_longo_e_recusada(art, exc):
         rodar(art, exc)
 
 
-def test_excecao_com_alvo_generico_e_recusada(art, exc):
-    exc.write_text(yaml.safe_dump({"excecoes": [excecao(alvo="*")]}))
+@pytest.mark.parametrize("alvo", ["*", "demo-ia/*", "api:*", "*Dockerfile"])
+def test_excecao_com_curinga_e_recusada(art, exc, alvo):
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(alvo=alvo)]}))
     with pytest.raises(gate.ErroDeConfiguracao):
         rodar(art, exc)
+
+
+def test_curinga_preso_a_commit_e_arquivo_e_aceito(art, exc):
+    escrever(art / "secrets/gitleaks.json", [{"RuleID": "generic-api-key", "File": "r.html", "StartLine": 7, "Commit": "a" * 40,
+                                             "Fingerprint": "a" * 40 + ":r.html:generic-api-key:7"}])
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(tipo="falso_positivo", categoria="secrets", regra="generic-api-key",
+                                                        alvo="a" * 40 + ":r.html:generic-api-key:*")]}))
+    assert rodar(art, exc)["decisao"] == "APROVADO"
+
+
+def test_excecao_manual_vale_ate_o_prazo(art, exc):
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(categoria="manual", regra="M-03", alvo="api inteira")]}))
+    r = rodar(art, exc)
+    assert r["decisao"] == "APROVADO" and r["excecoes_orfas"] == []
+    exc.write_text(yaml.safe_dump({"excecoes": [excecao(categoria="manual", regra="M-03", alvo="api inteira",
+                                                        criada_em="2026-11-01", revisar_ate="2026-11-10")]}))
+    assert rodar(art, exc)["decisao"] == "REPROVADO"
+
+
+def test_container_root_em_execucao_bloqueia(art, exc):
+    escrever(art / "dast/usuarios.json", {"api": "10001", "ia": "0"})
+    r = rodar(art, exc)
+    assert r["categorias"]["dast"]["estado"] == gate.BLOQUEADO
+    assert r["categorias"]["dast"]["achados"][0]["regra"] == "container-root-em-execucao"
+
+
+def test_usuario_do_container_nao_verificado_e_falha(art, exc):
+    escrever(art / "dast/usuarios.json", {"api": "?", "ia": "10001"})
+    assert rodar(art, exc)["categorias"]["dast"]["estado"] == gate.FALHA
+
+
+def test_endpoint_pouco_testado_e_falha(art, exc):
+    escrever(art / "dast/zap-api-alcance.json", {"endpoints": [
+        {"metodo": "POST", "caminho": "/atos", "status": "201", "mensagens": 500},
+        {"metodo": "GET", "caminho": "/atos/{id}", "status": "200", "mensagens": 2},
+        {"metodo": "GET", "caminho": "/atos/{id}/verificacao", "status": "200", "mensagens": 200}]})
+    r = rodar(art, exc)
+    assert r["categorias"]["dast"]["estado"] == gate.FALHA
+    assert "não foi efetivamente testado" in r["categorias"]["dast"]["falhas"][0]
 
 
 def test_fail_open_explicito_converte_falha(art, exc):
@@ -246,10 +298,21 @@ def test_sca_contexto_alem_da_severidade(art, exc):
                    "CVE-4": gate.BLOQUEAR, "CVE-5": gate.LIBERAR, "CVE-6": gate.LIBERAR}
 
 
-def test_sca_sem_enriquecimento_usa_regra_conservadora(art, exc):
-    sca_com(art, [v("CVE-5", "MEDIUM", "2")], {"ok": False, "erro": "timeout"})
+def test_sca_sem_enriquecimento_e_falha_de_analise(art, exc):
+    sca_com(art, [v("CVE-5", "CRITICAL")], {"ok": False, "erro": "timeout"})
     r = rodar(art, exc)
-    assert r["categorias"]["sca"]["achados"][0]["decisao"] == gate.BLOQUEAR
+    assert r["categorias"]["sca"]["estado"] == gate.FALHA
+    assert "KEV/EPSS" in r["categorias"]["sca"]["falhas"][0]
+
+
+def test_sca_enriquecimento_ausente_e_falha_de_analise(art, exc):
+    (art / "sca/enriquecimento.json").unlink()
+    assert rodar(art, exc)["categorias"]["sca"]["estado"] == gate.FALHA
+
+
+def test_severidade_desconhecida_nao_e_liberada(art, exc):
+    sca_com(art, [v("CVE-9", "UNKNOWN", "2")], {"ok": True, "kev": [], "epss": {"CVE-9": 0.9}})
+    assert rodar(art, exc)["categorias"]["sca"]["achados"][0]["decisao"] == gate.INVESTIGAR
 
 
 def test_sca_pacote_do_so(art, exc):

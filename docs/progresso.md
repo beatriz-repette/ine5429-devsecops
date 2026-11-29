@@ -29,3 +29,15 @@ Execução vermelha `46199964054` (commit `a6d95f5`): gate REPROVADO só por `CK
 ## CP4 — Revisão "advogado do diabo" da triagem
 
 O subagente contestou as exceções e encontrou fragilidades reais. Acatei: EXC-007 (root na imagem `app`) não se sustentava (o serviço sobe por padrão, sem `--rm`, e grava no host), então corrigi a imagem; EXC-006 (Actuator) virou correção (porta de gerenciamento 8081 em `127.0.0.1`); as senhas padrão `ref` do `application.yml` e do entrypoint foram retiradas (eram incoerentes com a correção do compose); o prazo máximo das exceções caiu de 30 para 15 dias, como na aula; as exceções do `spring-webmvc` ganharam a regra Semgrep `recurso-condicionante-de-cve-excetuada`, que bloqueia se a condição de exploração aparecer; o `grep` citado como evidência foi corrigido para `grep -E`; M-03 (sem autenticação) ganhou registro formal de aceitação com prazo. A imagem `app` fora do SCA ficou registrada como limitação.
+
+## CP5 — Falha operacional simulada e versão final (28/11/2026)
+
+PR #3 (rotulado como simulação controlada, fechado sem merge): `DAST_URL_API` numa porta sem serviço. Execução `46202562375`: job de DAST verde, ZAP da API com código 3 e sem lista de alcance, gate REPROVADO com `FALHA_DE_ANALISE` no DAST. Evidência em `docs/evidencias/falha-simulada/`.
+
+Quarta execução do PR #2 (`46201698178`) bloqueou seis falsos positivos do Gitleaks no relatório HTML do ZAP que eu tinha versionado (IDs aleatórios); arquivo retirado e EXC-008 registrada. Quinta execução (`46202160641`) aprovada; PR #2 integrado em `4990ec8` (execução no master `46202537371`, aprovada).
+
+PR #4 fixou as imagens base por digest (achado I-07); execução `46202569304` aprovada; integrado em `edc89f8`, que é a versão final do código e do pipeline (execução no master `46202978993`).
+
+## CP7 — Auditoria final (29/11/2026)
+
+Seis auditores em paralelo deram notas estimadas: aplicação 88%, categorias 92%, política 86%, análise 85%, correção 88% e entrega 90%. Correções (PR #5): trava para alteração dos controles sem o rótulo `revisao-de-controles` (demonstrada na execução `46204246842`); histórico completo exigido no Gitleaks (checkout não raso e todos os commits sem merge); KEV/EPSS indisponível vira falha de análise; severidade desconhecida vai para investigação; curingas em exceções restritos; categoria `manual` com a EXC-009 (M-03); verificação do uid dos containers em execução (regressão do ciclo); ZAP atacando parâmetros de caminho, com mínimo de requisições por endpoint; cabeçalhos `nosniff` e CORP nas duas APIs; Gitleaks sem `-v` (o log trazia e-mail); triagem com D-08 corrigido, itens em investigação com dono e prazo, `pip` e `pebble` explicados; relatório com evidência do fluxo, ambiente, priorização com CVSS/EPSS/KEV e admissão de que o vermelho do ciclo foi preparado; ZIP com triagem, ciclo, uso de IA, evidências e diff da adaptação HTTP.

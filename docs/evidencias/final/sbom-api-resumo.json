@@ -1,0 +1,28 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "componentes": 232,
+  "imagem": "poc-otc-api:latest",
+  "exemplos": [
+    {
+      "name": "jackson-databind",
+      "version": "2.21.7"
+    },
+    {
+      "name": "tomcat-embed-core",
+      "version": "10.1.59"
+    },
+    {
+      "name": "bcprov-jdk18on",
+      "version": "1.85"
+    },
+    {
+      "name": "postgresql",
+      "version": "42.7.12"
+    },
+    {
+      "name": "spring-webmvc",
+      "version": "6.2.19"
+    }
+  ]
+}

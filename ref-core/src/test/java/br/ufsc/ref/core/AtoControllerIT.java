@@ -58,6 +58,7 @@ class AtoControllerIT {
         String resp = mvc.perform(post("/atos").contentType(MediaType.APPLICATION_JSON).content(ato(serventiaId, "MAE")))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(jsonPath("$.otc.docHash").isNotEmpty())
                 .andExpect(jsonPath("$.trilha.hashAtual").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();

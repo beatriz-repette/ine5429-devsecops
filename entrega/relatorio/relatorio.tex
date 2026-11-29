@@ -14,6 +14,7 @@
 \usepackage{parskip}
 
 \fvset{breaklines=true,breakanywhere=true,fontsize=\footnotesize,frame=single,framesep=2mm,numbers=left,numbersep=3pt}
+\newcommand{\rr}{\raggedright\arraybackslash}
 \newcommand{\arq}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\run}[1]{\href{https://github.com/beatriz-repette/ine5429-devsecops/actions/runs/#1}{\texttt{#1}}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -24,10 +25,11 @@
 \newcommand{\RUNBLOQUEIO}{46198982938}
 \newcommand{\RUNVERMELHO}{46199964054}
 \newcommand{\RUNVERDE}{46200523877}
-\newcommand{\RUNFALHA}{@RUNFALHA@}
-\newcommand{\PRFALHA}{@PRFALHA@}
+\newcommand{\RUNFALHA}{46202562375}
+\newcommand{\PRFALHA}{3}
 \newcommand{\RUNFINAL}{@RUNFINAL@}
 \newcommand{\SHAFINAL}{@SHAFINAL@}
+\newcommand{\RUNTRAVA}{@RUNTRAVA@}
 
 \title{Implementação e Análise Crítica de Pipeline DevSecOps\\[4pt]
 \large INE5429 -- Segurança em Computação -- Trabalho Prático Individual}
@@ -72,7 +74,19 @@ CI/CD & GitHub Actions, repositório privado \texttt{beatriz-repette/ine5429-dev
 
 \subsection{Adaptação mínima e requisitos do §2}
 
-Ao conferir os requisitos no código, encontrei um requisito apenas parcialmente atendido. A única API HTTP era a FastAPI, que não persiste nada, e o fluxo que grava no banco só rodava pela linha de comando do benchmark, porque o \texttt{ref-core} não tinha \texttt{spring-boot-starter-web}. Por isso fiz uma adaptação mínima (PR \#1): controllers REST que chamam o serviço de submissão já existente, sem alterá-lo. São eles \texttt{POST /atos}, que recebe os dados, valida, emite o OTC e grava; \texttt{GET /atos/\{id\}}; e \texttt{GET /atos/\{id\}/verificacao}, que recalcula o hash da pré-imagem, confere a extensão do certificado e a assinatura da AC. Há também \texttt{POST/GET /serventias}, porque um ato exige uma serventia existente. A especificação OpenAPI fica em \texttt{/v3/api-docs}. Os 26 testes que já existiam continuaram passando, e acrescentei 2 testes de integração do fluxo HTTP.
+Ao conferir os requisitos no código, encontrei um requisito apenas parcialmente atendido. A única API HTTP era a FastAPI, que não persiste nada, e o fluxo que grava no banco só rodava pela linha de comando do benchmark, porque o \texttt{ref-core} não tinha \texttt{spring-boot-starter-web}. Por isso fiz uma adaptação mínima (PR \#1): controllers REST que chamam o serviço de submissão já existente, sem alterá-lo. São eles \texttt{POST /atos}, que recebe os dados, valida, emite o OTC e grava; \texttt{GET /atos/\{id\}}; e \texttt{GET /atos/\{id\}/verificacao}, que recalcula o hash da pré-imagem, confere a extensão do certificado e a assinatura da AC. Há também \texttt{POST/GET /serventias}, porque um ato exige uma serventia existente. A especificação OpenAPI fica em \texttt{/v3/api-docs}. Os 26 testes que já existiam continuaram passando, e acrescentei 2 testes de integração do fluxo HTTP. A adaptação entrou pelo PR \#1 (merge \texttt{5fe7119}), e o diff está no ZIP. O trecho abaixo, de \arq{docs/evidencias/cp0/fluxo-http.txt}, mostra o fluxo exercido via \texttt{docker compose} com dados fictícios:
+
+\begin{Verbatim}[numbers=none,samepage=true]
+$ curl -s -i -X POST localhost:8080/atos -d {...}
+HTTP/1.1 201
+Location: http://localhost:8080/atos/01a22445-bb14-73fc-b16d-fd65ea53a8ca
+  "otc": { "serial": "b11b34f1530eeeeb", "docHash": "29d61c3b0418623b...", ... },
+  "trilha": { "hashAnterior": "0000...0000", "hashAtual": "1e359d723e2a6d0f..." }
+$ curl -s localhost:8080/atos/{id}/verificacao
+{"hashCanonicoConfere":true,"hashNoCertificadoConfere":true,"assinaturaDaAcValida":true,"registradoNaTrilha":true}
+$ psql: ato gravado em atos_registrais e entrada da cadeia em trilha_auditoria
+ 01a22445-bb14-73fc-b16d-fd65ea53a8ca | NASCIMENTO | 29d61c3b0418623b | 1e359d723e2a6d0f
+\end{Verbatim}
 
 \begin{center}
 \small
@@ -91,7 +105,9 @@ Execução sob meu controle & \texttt{docker compose} local e no runner efêmero
 
 \subsection{Versões analisadas}
 
-O ponto de partida foi o commit \texttt{1a8a6d0} (último do histórico de 37 commits do repositório de desenvolvimento, espelhado com o histórico completo). As execuções usadas como evidência estão ligadas aos commits abaixo, todos preservados no \texttt{master} por merge commit:
+O ambiente local foi um Ubuntu 24.04.1 com Docker 29.6.0 e Docker Compose 5.2.0. Compilei e testei o Java em container (\texttt{maven:3.9-eclipse-temurin-21}), porque a máquina tem JDK 25. O CI roda em runners \texttt{ubuntu-24.04} do GitHub. O repositório é privado. O PDF, com a configuração integral no Apêndice A, e o ZIP bastam para avaliar o trabalho; se for útil, posso dar acesso ao repositório.
+
+O ponto de partida foi o commit \texttt{1a8a6d0} (último do histórico de 37 commits do repositório de desenvolvimento, espelhado com o histórico completo). As execuções usadas como evidência estão ligadas aos commits abaixo. Todos estão no \texttt{master} por merge commit, exceto o da simulação de falha, que fica no PR \#3, fechado sem merge:
 
 \begin{center}
 \small
@@ -102,7 +118,7 @@ Execução & Commit & Gate & Papel no relatório \\
 \run{46198982938} & \texttt{271008e} & reprovado & primeira execução: bloqueio pela política e falha operacional real (KICS) \\
 \run{46199964054} & \texttt{a6d95f5} & reprovado & ciclo, execução vermelha \\
 \run{46200523877} & \texttt{9baecec} & aprovado & ciclo, execução verde \\
-\run{\RUNFALHA} & PR \#\PRFALHA & reprovado & falha operacional simulada (DAST sem alvo) \\
+\run{\RUNFALHA} & \texttt{e07ff4d} & reprovado & falha operacional simulada (DAST sem alvo) \\
 \run{\RUNFINAL} & \texttt{\SHAFINAL} & aprovado & versão final entregue \\
 \bottomrule
 \end{tabularx}
@@ -114,28 +130,28 @@ Execução & Commit & Gate & Papel no relatório \\
 O workflow \arq{.github/workflows/devsecops.yml} roda em pull request para o \texttt{master}, em push no \texttt{master} e manualmente. Os cinco jobs de coleta executam as ferramentas e publicam, como artefato, o relatório bruto e um \arq{status.json} com ferramenta, versão, alvo, código de saída e commit. Nenhum deles decide nada. A decisão fica com o job \texttt{security-gate}, descrito na seção~\ref{sec:politica}. A Tabela~\ref{tab:cobertura} resume a cobertura.
 
 \begin{small}
-\begin{longtable}{@{}p{1.6cm}p{2.5cm}p{4.2cm}p{6.6cm}@{}}
+\begin{longtable}{@{}>{\rr}p{1.6cm}>{\rr}p{2.5cm}>{\rr}p{4.2cm}>{\rr}p{6.6cm}@{}}
 \caption{Ferramentas, alvos, configuração e evidência por categoria.}\label{tab:cobertura}\\
 \toprule
-Categoria & Ferramenta & Alvo e configuração & Evidência na execução \run{46200523877} \\
+Categoria & Ferramenta & Alvo e configuração & Evidência na execução final \run{\RUNFINAL} \\
 \midrule
 \endfirsthead
 \toprule
 Categoria & Ferramenta & Alvo e configuração & Evidência \\
 \midrule
 \endhead
-Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{--redact} & 40 commits varridos de 43 (merges sem diff e um commit só com PDF não contam); 3 achados, todos falsos positivos com exceção \\
-SCA & Trivy 0.76.2 & imagens construídas \texttt{api} e \texttt{ia} (pacotes de linguagem e do SO); SBOM CycloneDX por imagem; enriquecimento CISA KEV e EPSS & inventário de 232 pacotes na \texttt{api} (fat jar) e 117 na \texttt{ia}; SBOMs \arq{sbom-api.cdx.json} e \arq{sbom-ia.cdx.json} \\
-SAST & Semgrep 1.185.0 & \arq{*.java} e \arq{*.py}; rulesets \texttt{p/java}, \texttt{p/python}, \texttt{p/owasp-top-ten} e quatro regras locais & 220 regras em 50 arquivos; os arquivos da superfície HTTP aparecem em \texttt{paths.scanned} \\
-IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov avaliou os frameworks \texttt{dockerfile} e \texttt{github\_actions}; KICS, 1 arquivo \\
-DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 1930 requisições, 42 URLs, 241 \texttt{POST /atos} com 201; API de IA: 184 requisições, 127 \texttt{POST /classificar} com 200 \\
+Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{-{}-redact} & 57 commits varridos, todos os commits sem merge de um histórico de 60 (o gate exige essa igualdade e um checkout não raso); 9 achados, todos falsos positivos cobertos por exceções específicas \\
+SCA & Trivy 0.76.2 & imagens construídas \texttt{api} e \texttt{ia} (pacotes de linguagem e do SO); SBOM CycloneDX por imagem; enriquecimento CISA KEV e EPSS & inventário de 230 pacotes na \texttt{api} (fat jar e SO) e 111 na \texttt{ia}; SBOMs \arq{sbom-api.cdx.json} e \arq{sbom-ia.cdx.json}; nenhuma CVE do KEV \\
+SAST & Semgrep 1.185.0 & \arq{*.java} e \arq{*.py}; rulesets \texttt{p/java}, \texttt{p/python}, \texttt{p/owasp-top-ten} e quatro regras locais & 221 regras em 50 arquivos, com os arquivos da superfície HTTP em \texttt{paths.scanned}; na primeira execução, as regras locais acusaram \arq{demo-ia/api.py} nas linhas 24 (pickle) e 38 (\texttt{str} sem limite) \\
+IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov: 169 verificações em Dockerfiles e 176 no workflow; KICS: 1 arquivo \\
+DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 1930 requisições, 42 URLs, 1326 \texttt{POST /atos}, das quais 241 com 201; API de IA: 184 requisições, 30 URLs, 127 \texttt{POST /classificar} com 200 \\
 \bottomrule
 \end{longtable}
 \end{small}
 
 \subsection{Decisões de configuração e limitações por categoria}
 
-\textbf{Secrets.} O enunciado pede o histórico, e não só o estado atual; por isso o checkout traz todos os commits, e o Gitleaks percorre cada um. O relatório é gerado com \texttt{--redact}, para que um segredo encontrado não se espalhe pelos artefatos. Uma limitação é que as regras são baseadas em padrões e entropia: segredos sem formato reconhecível passam, e nomes de variáveis parecidos com chaves geram falsos positivos, como mostra a análise.
+\textbf{Secrets.} O enunciado pede o histórico, e não só o estado atual; por isso o checkout traz todos os commits, e o Gitleaks percorre cada um. O relatório é gerado com \texttt{-{}-redact}, para que um segredo encontrado não se espalhe pelos artefatos. Uma limitação é que as regras são baseadas em padrões e entropia: segredos sem formato reconhecível passam, e nomes de variáveis parecidos com chaves geram falsos positivos, como mostra a análise.
 
 \textbf{SCA.} A primeira tentativa foi \texttt{trivy fs} sobre o repositório. Para Maven sem lockfile, o Trivy baixa do Maven Central cada POM e BOM importado, e a execução local terminou em \texttt{FATAL ... 429 Too Many Requests}. Além disso, o \arq{requirements.txt} só lista dependências diretas, e o \texttt{scipy} estava sem versão, o que faria o Trivy ignorá-lo. Escanear as imagens construídas resolve os dois problemas: o fat jar da \texttt{api} contém exatamente as bibliotecas de runtime (sem as de teste, como Testcontainers e JUnit), e o \texttt{site-packages} da \texttt{ia} contém as versões realmente instaladas, inclusive as transitivas. A limitação é que a imagem de benchmark (\texttt{app}) fica fora; as bibliotecas Java dela são as mesmas da \texttt{api}, mas os pacotes do SO e o Maven não são analisados.
 
@@ -143,67 +159,71 @@ DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no própr
 
 \textbf{IaC.} O Checkov, citado em aula, cobre Dockerfiles e workflows do GitHub Actions, mas não lê \texttt{docker-compose.yml}; o KICS lê. O Checkov OSS não atribui severidade aos checks, o que reforçou a decisão de a política classificar os checks por conta própria. Os dois também têm falsos negativos: nenhum reclama de tags mutáveis como \texttt{python:3.12-slim}, porque o check de tag só procura \texttt{latest}.
 
-\textbf{DAST.} O DAST roda apenas contra a aplicação subida dentro do próprio job, num ambiente efêmero, nunca contra sistemas de terceiros. No primeiro teste local, o ZAP enviou 1256 requisições \texttt{POST /atos} e recebeu 400 em todas: os valores que ele gerava a partir da especificação não passavam na validação, e o scan só tocava essa camada. Corrigi isso em duas partes. Primeiro, acrescentei exemplos válidos na especificação OpenAPI (sem exemplos de data, que o gerador do ZAP formatava como \texttt{Sat Nov 28 00:00:00 UTC 2026}, e sem acentos, que viravam bytes inválidos). Depois, configurei um \emph{replacer} do ZAP que troca os UUIDs de exemplo pelos IDs reais criados no \emph{seed}. Depois disso, 241 requisições do scan ativo receberam 201, ou seja, as injeções chegaram à emissão do OTC e à gravação no banco. Um \emph{hook} (\arq{scripts/zap_hooks.py}) exporta cada combinação de método, caminho e status, e o gate exige respostas 2xx nos endpoints do fluxo. As limitações são que a aplicação não tem autenticação, então não houve cobertura autenticada a fazer, e que o ZAP não testa autorização por objeto (BOLA/IDOR), lógica de negócio nem fluxos com vários usuários.
+\textbf{DAST.} O DAST roda apenas contra a aplicação subida dentro do próprio job, num ambiente efêmero, nunca contra sistemas de terceiros. No primeiro teste local, o ZAP enviou 1256 requisições \texttt{POST /atos} e recebeu 400 em todas: os valores que ele gerava a partir da especificação não passavam na validação, e o scan só tocava essa camada. Corrigi isso em duas partes. Primeiro, acrescentei exemplos válidos na especificação OpenAPI (sem exemplos de data, que o gerador do ZAP formatava como \texttt{Sat Nov 28 00:00:00 UTC 2026}, e sem acentos, que viravam bytes inválidos). Depois, configurei um \emph{replacer} do ZAP que troca os UUIDs de exemplo pelos IDs reais criados no \emph{seed}. Depois disso, 241 requisições do scan ativo receberam 201, ou seja, as injeções chegaram à emissão do OTC e à gravação no banco. Na auditoria final, verifiquei que os \texttt{GET} com parâmetro de caminho quase não eram atacados (duas requisições cada), porque o ZAP, por padrão, só injeta em parâmetros de consulta e de corpo. Habilitei também a injeção em segmentos de caminho (\texttt{scanner.injectable=19}). Um \emph{hook} (\arq{scripts/zap_hooks.py}) exporta cada combinação de método, caminho e status, agrupando as variações pelo \emph{template} da especificação OpenAPI, e o gate exige respostas 2xx e um número mínimo de requisições em cada endpoint do fluxo (100 em \texttt{POST /atos}, 20 nos \texttt{GET} com \texttt{\{id\}}, 50 em \texttt{POST /classificar}). As limitações são que a aplicação não tem autenticação, então não houve cobertura autenticada a fazer, e que o ZAP não testa autorização por objeto (BOLA/IDOR), lógica de negócio nem fluxos com vários usuários.
 
 \subsection{Proteção do próprio pipeline}
 
-O pipeline também é superfície de ataque (\emph{aula 1}). O workflow declara \texttt{permissions: \{\}} no topo e só \texttt{contents: read} em cada job; o checkout usa \texttt{persist-credentials: false}; as actions de terceiros são fixadas por SHA de commit e as imagens dos scanners por digest SHA-256, escolhendo versões publicadas há pelo menos duas semanas; as dependências do gate são instaladas com \texttt{--require-hashes}; não há segredo de longo prazo (a senha do Postgres do DAST é gerada com \texttt{openssl rand} a cada execução e mascarada nos logs); e o Checkov analisa o próprio workflow. Uma limitação importante é que, num repositório privado do plano gratuito, o GitHub recusa \emph{branch protection} (``Upgrade to GitHub Pro or make this repository public''). O gate reprova a execução, mas não impede tecnicamente o merge de um PR vermelho. O controle compensatório foi processual: só fiz merge com o gate aprovado, o que é verificável pelas execuções ligadas a cada merge commit.
+O pipeline também é superfície de ataque (\emph{aula 1}). O workflow declara \texttt{permissions: \{\}} no topo e só \texttt{contents: read} em cada job; o checkout usa \texttt{persist-credentials: false}; as actions de terceiros são fixadas por SHA de commit e as imagens dos scanners por digest SHA-256, escolhendo versões publicadas há pelo menos duas semanas; as dependências do gate são instaladas com \texttt{-{}-require-hashes}; não há segredo de longo prazo (a senha do Postgres do DAST é gerada com \texttt{openssl rand} a cada execução e mascarada nos logs); e o Checkov analisa o próprio workflow. Uma limitação importante é que, num repositório privado do plano gratuito, o GitHub recusa \emph{branch protection} (``Upgrade to GitHub Pro or make this repository public''). O gate reprova a execução, mas não impede tecnicamente o merge de um PR vermelho. O controle compensatório foi processual: só fiz merge com o gate aprovado, o que é verificável pelas execuções ligadas a cada merge commit.
 
 % =====================================================================
 \section{Política de bloqueio}\label{sec:politica}
 
 \subsection{Desenho do gate}
 
-O job \texttt{security-gate} depende de todos os outros, roda com \texttt{if: always()}, baixa os artefatos e executa \arq{scripts/security_gate.py}, que lê \arq{security-policy.yml} e \arq{security-exceptions.yml}. Para cada categoria, o gate primeiro valida a análise e só depois olha os achados. A validação confere se o \arq{status.json} existe e indica conclusão; se o código de saída está entre os aceitos para aquela ferramenta (o Gitleaks devolve 1 quando acha algo, o que é normal; o KICS devolve 126 quando não executa); se o relatório existe, não está vazio e é um JSON com a estrutura esperada; e se houve cobertura mínima (commits varridos, pacotes \texttt{jar} e \texttt{python-pkg} nas imagens, arquivos e regras no SAST, frameworks no Checkov, respostas 2xx no fluxo do DAST). Se qualquer item falha, a categoria fica em \texttt{FALHA\_DE\_ANALISE}, que reprova por padrão (\emph{fail closed}); só uma exceção explícita do tipo \texttt{fail\_open} poderia mudar isso, e não há nenhuma.
+O job \texttt{security-gate} depende de todos os outros, roda com \texttt{if: always()}, baixa os artefatos e executa \arq{scripts/security_gate.py}, que lê \arq{security-policy.yml} e \arq{security-exceptions.yml}. Para cada categoria, o gate primeiro valida a análise e só depois olha os achados. A validação confere se o \arq{status.json} existe e indica conclusão; se o código de saída está entre os aceitos para aquela ferramenta (o Gitleaks devolve 1 quando acha algo, o que é normal; o KICS devolve 126 quando não executa); se o relatório existe, não está vazio e é um JSON com a estrutura esperada; e se houve cobertura mínima: checkout não raso e todos os commits sem merge varridos pelo Gitleaks; pacotes \texttt{jar} e \texttt{python-pkg} nas imagens e enriquecimento KEV/EPSS disponível; arquivos obrigatórios e pelo menos 50 regras no SAST; frameworks \texttt{dockerfile} e \texttt{github\_actions} no Checkov; e, no DAST, respostas 2xx e um número mínimo de requisições em cada endpoint do fluxo, além do usuário dos containers em execução. Se qualquer item falha, a categoria fica em \texttt{FALHA\_DE\_ANALISE}, que reprova por padrão (\emph{fail closed}); só uma exceção explícita do tipo \texttt{fail\_open} poderia mudar isso, e não há nenhuma.
 
-Depois, cada achado recebe \texttt{BLOQUEAR}, \texttt{INVESTIGAR} ou \texttt{LIBERAR}, as três respostas de \emph{quality gate} vistas em aula, e as exceções são aplicadas. O gate imprime no resumo da execução uma tabela por categoria, os achados bloqueantes e os a investigar, e o SHA-256 da política, das exceções e do próprio script, o que permite comparar execuções. O gate tem 30 testes pytest, que rodam no job \texttt{gate-tests}; se eles falharem, o gate reprova, porque a decisão deixaria de ser confiável.
+Depois, cada achado recebe \texttt{BLOQUEAR}, \texttt{INVESTIGAR} ou \texttt{LIBERAR}, as três respostas de \emph{quality gate} vistas em aula, e as exceções são aplicadas. O gate imprime no resumo da execução uma tabela por categoria, os achados bloqueantes e os a investigar, e o SHA-256 da política, das exceções e do próprio script, o que permite comparar execuções. O gate tem 42 testes pytest, que rodam no job \texttt{gate-tests}; se eles falharem, o gate reprova, porque a decisão deixaria de ser confiável.
+
+Como não há \emph{branch protection}, um PR poderia afrouxar a própria política e passar verde. Para fechar essa brecha, apontada na auditoria final, o job do gate verifica se o PR altera algum arquivo de controle (política, exceções, gate, testes, workflow ou regras locais) e, nesse caso, só prossegue com o rótulo \texttt{revisao-de-controles}, uma marcação explícita de que a mudança foi revista por uma pessoa. O PR \#5 foi aberto sem o rótulo para testar a trava, e a execução \run{\RUNTRAVA} reprovou com ``PR altera os controles de segurança sem o rótulo revisao-de-controles''.
 
 \subsection{Regras}
 
 As regras combinam severidade com aplicabilidade e contexto, em vez de reproduzir a classificação das ferramentas:
 
 \begin{small}
-\begin{longtable}{@{}p{1.6cm}p{6.9cm}p{6.4cm}@{}}
+\begin{longtable}{@{}>{\rr}p{1.6cm}>{\rr}p{6.9cm}>{\rr}p{6.4cm}@{}}
 \toprule
 Categoria & Bloqueia & Investiga ou libera \\
 \midrule
 \endhead
 Secrets & qualquer achado; falso positivo só sai por exceção com o \emph{fingerprint} exato & -- \\
-SCA & CVE no CISA KEV (qualquer severidade); CRITICAL/HIGH em biblioteca com correção; MEDIUM com correção e EPSS $\geq$ 0,1; sem KEV/EPSS disponível, todo MEDIUM com correção; pacote do SO CRITICAL com correção & CRITICAL/HIGH sem correção e HIGH do SO: investigar; demais: liberar \\
+SCA & CVE no CISA KEV (qualquer severidade); CRITICAL/HIGH em biblioteca com correção; MEDIUM com correção e EPSS $\geq$ 0,1; pacote do SO CRITICAL com correção & CRITICAL/HIGH sem correção, HIGH do SO e severidade desconhecida: investigar; demais: liberar \\
 SAST & severidade \texttt{ERROR}; \texttt{WARNING} em arquivo da superfície HTTP (\arq{ref-core/.../api/*}, \arq{demo-ia/api.py}) & código de teste e \texttt{WARNING} fora da superfície: investigar; \texttt{INFO}: liberar \\
 IaC & lista explícita de checks de privilégio e exposição: root (\texttt{CKV\_DOCKER\_3/8}), \texttt{latest}, SSH, permissões amplas e injeção no workflow (\texttt{CKV2\_GHA\_1}, \texttt{CKV\_GHA\_2/3/7}); KICS HIGH/CRITICAL e porta em \texttt{0.0.0.0} & \texttt{HEALTHCHECK} ausente e demais checks: investigar \\
-DAST & risco alto com confiança pelo menos média; médios das classes CORS, Actuator e mensagens de erro & demais: investigar; informativos: liberar \\
+DAST & risco alto com confiança pelo menos média; médios das classes CORS, Actuator e mensagens de erro; container exposto rodando como root (uid 0) em execução & demais: investigar; informativos: liberar \\
 \bottomrule
 \end{longtable}
 \end{small}
 
-A regra do KEV bloqueia mesmo uma CVE de severidade média, porque exploração ativa conhecida pesa mais do que a nota. Uma CVE crítica sem correção não bloqueia, mas fica visível para investigação: não há versão para atualizar, e bloquear só ensinaria o time a contornar o gate. Quando o KEV ou o EPSS não podem ser consultados, a regra fica mais rígida, para que a falta de dado não relaxe a política.
+A regra do KEV bloqueia mesmo uma CVE de severidade média, porque exploração ativa conhecida pesa mais do que a nota. Uma CVE crítica sem correção não bloqueia, mas fica visível para investigação: não há versão para atualizar, e bloquear só ensinaria o time a contornar o gate. Quando o KEV ou o EPSS não podem ser consultados, o SCA vira \texttt{FALHA\_DE\_ANALISE}: sem esses dados a política não pode ser aplicada, e a falta de dado não pode relaxá-la. Severidades que a política não conhece (por exemplo, \texttt{UNKNOWN} no Trivy) vão para investigação, e não para liberação.
 
 \subsection{Exceções}
 
-Cada exceção precisa de \texttt{id}, \texttt{tipo} (\texttt{falso\_positivo}, \texttt{nao\_aplicavel}, \texttt{risco\_aceito} ou \texttt{fail\_open}), categoria, regra, alvo exato, justificativa, evidência, risco residual, controles compensatórios, responsável, data de criação e data de revisão. O gate recusa a configuração se faltar campo, se o alvo for genérico (\texttt{*}) ou se o prazo passar de 15 dias, valor alinhado com o exemplo da aula de tickets de 10 a 15 dias. Exceção vencida não vale e passa a reprovar o pipeline; exceção que não casa com nenhum achado aparece como ``órfã'' no resumo. A versão final tem cinco exceções:
+Cada exceção precisa de \texttt{id}, \texttt{tipo} (\texttt{falso\_positivo}, \texttt{nao\_aplicavel}, \texttt{risco\_aceito} ou \texttt{fail\_open}), categoria, regra, alvo exato, justificativa, evidência, risco residual, controles compensatórios, responsável, data de criação e data de revisão. O gate recusa a configuração se faltar campo, se o prazo passar de 15 dias ou se o alvo tiver curinga, exceto no fim de um alvo de secrets preso a um commit e a um arquivo (\texttt{commit:arquivo:regra:*}), que é imutável; valor alinhado com o exemplo da aula de tickets de 10 a 15 dias. Exceção vencida não vale e passa a reprovar o pipeline; exceção que não casa com nenhum achado aparece como ``órfã'' no resumo. Uma categoria especial, \texttt{manual}, registra riscos aceitos que nenhuma ferramenta aponta: o gate não tem achado para casar com elas, mas valida os campos e reprova quando o prazo vence. A versão final tem sete exceções:
 
 \begin{small}
-\begin{longtable}{@{}p{1.3cm}p{2.2cm}p{4.3cm}p{7.1cm}@{}}
+\begin{longtable}{@{}>{\rr}p{1.9cm}>{\rr}p{2.0cm}>{\rr}p{4.2cm}>{\rr}p{6.8cm}@{}}
 \toprule
 ID & Tipo & Alvo & Resumo da justificativa \\
 \midrule
 \endhead
 EXC-001 & falso positivo & \texttt{generic-api-key}, \arq{CAKeyMaterial.java:18} @ \texttt{7bf1e75} & o ``segredo'' é um nome de tipo Java na assinatura do construtor \\
 EXC-002/003 & falso positivo & o mesmo padrão em \arq{docs/diagnostico.md} e \arq{security-exceptions.yml} (commits \texttt{99ce2c2}, \texttt{13b8a45}) & minha documentação citou a assinatura; texto reescrito em \texttt{a6d95f5} \\
+EXC-008 & falso positivo & \texttt{generic-api-key} no relatório \arq{zap-api.html} @ \texttt{27d0b74} & IDs numéricos aleatórios gerados pelo ZAP no relatório HTML que eu versionei; arquivo retirado da árvore \\
 EXC-004 & não aplicável & CVE-2026-47884, \texttt{spring-webmvc} 6.2.19 & exige \texttt{XsltView} com \texttt{XsltViewResolver} explícito; a API só devolve JSON; vigiada por regra Semgrep bloqueante \\
 EXC-005 & não aplicável & CVE-2026-47890, \texttt{spring-webmvc} 6.2.19 & exige SSE com fragmentos de view; não usados; mesma regra de vigilância \\
+EXC-009 & risco aceito (manual) & API do \texttt{ref-core} sem autenticação & ambiente só local e de CI, com dados sintéticos; ver seção~\ref{sec:aceito} \\
 \bottomrule
 \end{longtable}
 \end{small}
 
-Duas exceções existiram temporariamente e foram retiradas antes do prazo, substituídas por correções depois que uma revisão as contestou (seção~\ref{sec:analise}).
+A numeração tem lacunas porque a EXC-006 (Actuator) e a EXC-007 (root na imagem de benchmark) existiram temporariamente e foram retiradas antes do prazo (commit \texttt{e1e3253}), substituídas por correções depois que uma revisão as contestou (seção~\ref{sec:analise}).
 
 \subsection{Demonstração do bloqueio}
 
 A primeira execução completa, \run{46198982938} (commit \texttt{271008e}), terminou com o job \texttt{security-gate} reprovado. Todos os jobs de coleta terminaram com sucesso, o que mostra que quem reprovou foi o gate, e não um scanner isolado:
 
-\begin{Verbatim}[numbers=none]
+\begin{Verbatim}[numbers=none,samepage=true]
 ## Security gate: **REPROVADO**
 | Categoria | Ferramenta     | Estado            | Bloquear | Investigar | Liberado | Exceções |
 | secrets   | gitleaks 8.30.1| BLOQUEADO         | 2        | 0          | 1        | 1        |
@@ -219,9 +239,22 @@ Entre os bloqueios estavam a CVE-2025-24813 do Tomcat (no KEV, EPSS 0,91), as re
 
 \subsection{Falha operacional: um caso real e um simulado}
 
-O caso real aconteceu na mesma execução. O workflow chamava o KICS com uma flag (\texttt{--disable-full-\allowbreak descriptions}) que não existe na versão 2.2.1, e a ferramenta saiu com código 126 sem produzir relatório. O job de coleta ficou verde no GitHub, porque coletar não é decidir, mas o gate marcou o IaC como \texttt{FALHA\_DE\_ANALISE} e reprovou, em vez de apresentar ``0 achados''. A correção foi remover a flag (commit \texttt{eaf5771}).
+O caso real aconteceu na mesma execução. O workflow chamava o KICS com uma flag (\texttt{-{}-disable-full-\allowbreak descriptions}) que não existe na versão 2.2.1, e a ferramenta saiu com código 126 sem produzir relatório. O job de coleta ficou verde no GitHub, porque coletar não é decidir, mas o gate marcou o IaC como \texttt{FALHA\_DE\_ANALISE} e reprovou, em vez de apresentar ``0 achados''. A correção foi remover a flag (commit \texttt{eaf5771}).
 
-O caso simulado foi o PR \#\PRFALHA{}, rotulado como simulação controlada e fechado sem merge. Ele só muda a variável \texttt{DAST\_URL\_API} do job de DAST para uma porta onde nada escuta e define \texttt{SIMULACAO} para o gate exibir o rótulo. O \emph{seed} não consegue criar a serventia, o ZAP não alcança \texttt{POST /atos} e o gate reprova com \texttt{FALHA\_DE\_ANALISE} no DAST (execução \run{\RUNFALHA}). A ideia inicial era uma entrada \texttt{simular\_falha} no \texttt{workflow\_dispatch}, mas descartei porque entradas manuais que alteram o build são o que o check \texttt{CKV\_GHA\_7} proíbe, e esse check está na lista de bloqueio. Os testes do gate cobrem ainda status ausente, relatório vazio ou corrompido, código de saída de erro, histórico não varrido, SAST sem arquivo obrigatório e ZAP que não terminou.
+O caso simulado foi o PR \#\PRFALHA{}, rotulado como simulação controlada e fechado sem merge. Ele só muda a variável \texttt{DAST\_URL\_API} do job de DAST para uma porta onde nada escuta e define \texttt{SIMULACAO} para o gate exibir o rótulo. O \emph{seed} não consegue criar a serventia, o ZAP termina com código 3 sem gerar a lista de alcance, e o gate reprova com \texttt{FALHA\_DE\_ANALISE} no DAST (execução \run{\RUNFALHA}). O job de DAST em si terminou verde, e o ZAP da API de IA, que não foi afetada, rodou normalmente; um pipeline que olhasse só os alertas veria ``nenhum alerta'' na API principal:
+
+\begin{Verbatim}[numbers=none,samepage=true]
+## Security gate: **REPROVADO**
+> Execução com simulação controlada de falha operacional: `dast-alvo-inacessivel (...)`
+| secrets | gitleaks 8.30.1 | **APROVADO**         | 0 | 0  | 9   | 9 |
+| sca     | trivy 0.76.2    | **APROVADO**         | 0 | 54 | 348 | 2 |
+| sast    | semgrep 1.185.0 | **APROVADO**         | 0 | 0  | 0   | 0 |
+| iac     | checkov; kics   | **APROVADO**         | 0 | 11 | 0   | 0 |
+| dast    | zap 2.17.0      | **FALHA_DE_ANALISE** | 0 | 0  | 0   | 0 |
+### dast: falha de análise
+- seed da API falhou: a aplicação não respondeu ao fluxo funcional antes do scan
+\end{Verbatim}
+ A ideia inicial era uma entrada \texttt{simular\_falha} no \texttt{workflow\_dispatch}, mas descartei porque entradas manuais que alteram o build são o que o check \texttt{CKV\_GHA\_7} proíbe, e esse check está na lista de bloqueio. Os testes do gate cobrem ainda status ausente, relatório vazio ou corrompido, código de saída de erro, histórico não varrido, SAST sem arquivo obrigatório e ZAP que não terminou.
 
 % =====================================================================
 \section{Análise crítica}\label{sec:analise}
@@ -230,16 +263,38 @@ A triagem completa, com 31 achados, está em \arq{docs/triagem.md}. Aqui apresen
 
 \subsection{Falsos positivos}
 
-O Gitleaks apontou \texttt{generic-api-key} em \arq{CAKeyMaterial.java:18}, commit \texttt{7bf1e75}. A linha é a assinatura do construtor: o nome do parâmetro do provedor de chaves ativa o padrão e o ``valor'' capturado é um nome de tipo Java. Como o Gitleaks varre o histórico, o achado reapareceria em toda execução, e por isso a exceção aponta o \emph{fingerprint} completo (commit, arquivo, regra e linha); um segredo real no mesmo arquivo continuaria bloqueando. Houve um efeito colateral instrutivo: ao documentar o falso positivo, eu citei a assinatura em dois arquivos, e a primeira execução bloqueou neles. Em vez de afrouxar a regra, reescrevi os textos e registrei exceções só para os dois commits históricos, que não podem ser apagados sem reescrever o histórico.
+O Gitleaks apontou \texttt{generic-api-key} em \arq{CAKeyMaterial.java:18}, commit \texttt{7bf1e75}. A linha é a assinatura do construtor: o nome do parâmetro do provedor de chaves ativa o padrão e o ``valor'' capturado é um nome de tipo Java. Como o Gitleaks varre o histórico, o achado reapareceria em toda execução, e por isso a exceção aponta o \emph{fingerprint} completo (commit, arquivo, regra e linha); um segredo real no mesmo arquivo continuaria bloqueando. Houve um efeito colateral instrutivo: ao documentar o falso positivo, eu citei a assinatura em dois arquivos, e a primeira execução bloqueou neles. Em vez de afrouxar a regra, reescrevi os textos e registrei exceções só para os dois commits históricos, que não podem ser apagados sem reescrever o histórico. O mesmo aconteceu depois com o relatório HTML do ZAP que eu tinha versionado como evidência: identificadores numéricos aleatórios das URLs geradas pelo scan foram tratados como chaves. Retirei o arquivo, passei a versionar só resumos selecionados e registrei a EXC-008, restrita àquele arquivo naquele commit. Esses casos mostram que o controle de fato varre tudo o que entra no histórico, inclusive a documentação.
 
 \subsection{Achados confirmados, mas não aplicáveis}
 
 Depois de atualizar as dependências, restaram duas CVEs críticas em \texttt{spring-webmvc} 6.2.19, sem correção aberta na linha 6.2 (a 6.2.20 é só do suporte comercial; fora dele, só o Spring Framework 7). A CVE-2026-47884 (CVSS 9,8) exige renderização de views com \texttt{XsltView}, o que depende de um \texttt{XsltViewResolver} declarado explicitamente, e um mapeamento \texttt{/**} que resolva views sem nome. A CVE-2026-47890 exige Server-Sent Events com fragmentos de view. A API só tem \texttt{@RestController} que devolvem JSON, e o comando abaixo não encontra nada no código; o EPSS das duas é cerca de 0,006.
 
-\begin{Verbatim}[numbers=none]
+\begin{Verbatim}[numbers=none,samepage=true]
 grep -rnE "Xslt|ViewResolver|ModelAndView|SseEmitter|FragmentsRendering|@Controller" --include=*.java .
 \end{Verbatim}
  A biblioteca vulnerável está no classpath, mas o caminho vulnerável não é alcançável. Isso não é falso positivo, e a exceção não é um esquecimento: criei uma regra Semgrep bloqueante que acusa qualquer uso desses recursos, para que a condição de exploração não possa aparecer sem que o gate reprove.
+
+\subsection{Priorização das CVEs relevantes}
+
+A tabela mostra por que CVEs com a mesma nota tiveram decisões diferentes: a combinação de exploração conhecida, probabilidade, correção disponível e alcance no código pesou mais do que o CVSS sozinho.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\rr}p{2.6cm}>{\rr}p{2.6cm}rrl>{\rr}X@{}}
+\toprule
+CVE & Componente & CVSS & EPSS & KEV & Decisão e motivo \\
+\midrule
+CVE-2025-24813 & Tomcat 10.1.31 & 9,8 & 0,911 & sim & corrigida: KEV bloqueia sempre \\
+CVE-2024-50379 & Tomcat 10.1.31 & 9,8 & 0,194 & não & corrigida: alta, com correção, em runtime \\
+CVE-2026-48710 & Starlette 0.41.3 & 6,5 & 0,071 & sim & corrigida: média, mas no KEV \\
+CVE-2026-47884 & \texttt{spring-webmvc} 6.2.19 & 9,8 & 0,006 & não & não aplicável: exige \texttt{XsltView} (EXC-004) \\
+CVE-2026-47890 & \texttt{spring-webmvc} 6.2.19 & 9,8 & 0,006 & não & não aplicável: exige SSE com fragmentos (EXC-005) \\
+CVE-2025-48924 & \texttt{commons-lang3} 3.17.0 & 5,3 & 0,019 & não & liberada: média com EPSS $<$ 0,1 \\
+CVE-2026-6357 & \texttt{pip} 25.0.1 (imagem \texttt{ia}) & 5,3 & 0,002 & não & liberada: \texttt{pip} não é executado pela API \\
+CVE-2026-124851 & \texttt{libzstd1} (SO, \texttt{ia}) & n/d & 0,004 & não & investigar: troca do digest da imagem base \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
 \subsection{Riscos aplicáveis: corrigidos}
 
@@ -247,26 +302,30 @@ grep -rnE "Xslt|ViewResolver|ModelAndView|SseEmitter|FragmentsRendering|@Control
 
 \textbf{Desserialização e entrada sem limite (SAST, regras locais).} A API de IA carregava o modelo com \texttt{joblib.load}, que usa pickle; um arquivo adulterado executaria código. O arquivo é local e versionado, sem upload, mas está na superfície exposta. A mitigação foi fixar o SHA-256 do modelo no código e recusar o carregamento se ele divergir; trocar o modelo passa a exigir um PR. O campo de texto da classificação, que alimenta um processamento caro, ganhou limite de 5000 caracteres (5001 caracteres agora devolvem 422).
 
-\textbf{Infraestrutura.} O compose tinha a senha do Postgres em texto em três lugares (KICS HIGH). Agora ela vem do ambiente (\texttt{\$\{POSTGRES\_PASSWORD:?\}}), há um \arq{.env.example} e, no CI, cada execução gera uma senha aleatória. Testei antes as duas formas de interpolação, porque com uma mensagem no \texttt{:?} o KICS continuava apontando a linha. A porta da IA, publicada em todas as interfaces, passou para \texttt{127.0.0.1}, e os serviços HTTP ganharam \texttt{cap\_drop: [ALL]} e \texttt{no-new-privileges}. Os dois Dockerfiles passaram a rodar sem root: o da IA no ciclo da seção~\ref{sec:ciclo}, e o de benchmark depois da revisão descrita abaixo.
+\textbf{Infraestrutura.} O compose tinha a senha do Postgres em texto em três lugares (KICS HIGH). Agora ela vem do ambiente (\texttt{\$\{POSTGRES\_PASSWORD:?\}}), há um \arq{.env.example} e, no CI, cada execução gera uma senha aleatória. Testei antes as duas formas de interpolação, porque com uma mensagem no \texttt{:?} o KICS continuava apontando a linha. A porta da IA, publicada em todas as interfaces, passou para \texttt{127.0.0.1}, e os serviços HTTP ganharam \texttt{cap\_drop: [ALL]} e \texttt{no-new-privileges}. Os dois Dockerfiles passaram a rodar sem root: o da IA no ciclo da seção~\ref{sec:ciclo}, e o de benchmark depois da revisão descrita abaixo. As imagens base, que nenhum scanner apontou por usarem tags mutáveis sem ser \texttt{latest} (falso negativo), passaram a ser fixadas por digest no PR \#4.
+
+\textbf{Cabeçalhos.} O ZAP apontou a falta de \texttt{X-Content-Type-Options} e \texttt{Cross-Origin-Resource-Policy} nas duas APIs. O risco é baixo em APIs JSON sem sessão, mas a correção é pequena: um filtro no Spring e um \emph{middleware} na FastAPI acrescentam os dois cabeçalhos em todas as respostas.
 
 \subsection{Exceções que não resistiram à revisão}
 
-Uma revisão independente das exceções, feita por um subagente instruído a contestá-las, mostrou duas fragilidades. Eu tinha aceitado o root na imagem de benchmark argumentando que ela roda em lote, sem portas; mas o serviço sobe por padrão com \texttt{docker compose up}, sem \texttt{--rm}, conversa com o banco e a IA pela rede do compose e grava no host como root, e a correção era barata. Também tinha excetuado o alerta de Actuator do ZAP com boa evidência (só \texttt{/health} respondia), mas dava para corrigir: o Actuator foi para uma porta de gerenciamento própria ligada a \texttt{127.0.0.1} dentro do container, e na porta exposta o \texttt{/actuator/health} agora responde 404. As duas exceções foram retiradas e substituídas por correções. O episódio ilustra por que exceções precisam de prazo e revisão, e não podem ser permanentes. Na mesma revisão, retirei as senhas padrão restantes no \arq{application.yml} e no entrypoint e reduzi o prazo máximo das exceções de 30 para 15 dias.
+Uma revisão independente das exceções, feita por um subagente instruído a contestá-las, mostrou duas fragilidades. Eu tinha aceitado o root na imagem de benchmark argumentando que ela roda em lote, sem portas; mas o serviço sobe por padrão com \texttt{docker compose up}, sem \texttt{-{}-rm}, conversa com o banco e a IA pela rede do compose e grava no host como root, e a correção era barata. Também tinha excetuado o alerta de Actuator do ZAP com boa evidência (só \texttt{/health} respondia), mas dava para corrigir: o Actuator foi para uma porta de gerenciamento própria ligada a \texttt{127.0.0.1} dentro do container, e na porta exposta o \texttt{/actuator/health} agora responde 404. As duas exceções foram retiradas e substituídas por correções. O episódio ilustra por que exceções precisam de prazo e revisão, e não podem ser permanentes. Na mesma revisão, retirei as senhas padrão restantes no \arq{application.yml} e no entrypoint e reduzi o prazo máximo das exceções de 30 para 15 dias.
 
-\subsection{Risco aplicável aceito e caminhos de ataque}
+\subsection{Risco aplicável aceito e caminhos de ataque}\label{sec:aceito}
 
-A API não tem autenticação nem autorização: quem alcança a porta cria serventias, submete atos com OTC válido e consulta qualquer ato pelo UUID, e a resposta inclui o CPF do operador. Os IDs são UUIDv7, com 74 bits aleatórios, mas, como visto na aula 2, um identificador longo não substitui autorização por objeto. Nenhum scanner do pipeline cobre isso. Esse é o caminho de ataque mais relevante da aplicação, e ele combina dois achados que, isolados, parecem menores: a ausência de autenticação e a exposição de rede. Aceitei o risco até 13/12/2026, ou antes de qualquer implantação fora do ambiente local, com o seguinte registro. O escopo é toda a API. É aceitável agora porque a API só roda localmente e no runner do CI, com dados sintéticos, publicada no host só em \texttt{127.0.0.1}. O risco residual é que qualquer container da rede do compose e qualquer processo local alcançam a porta. Os controles compensatórios são a imutabilidade do banco e a trilha de auditoria, que tornam qualquer gravação indevida rastreável. A correção prevista é Spring Security com papéis e checagem de serventia por objeto.
+A API não tem autenticação nem autorização: quem alcança a porta cria serventias, submete atos com OTC válido e consulta qualquer ato pelo UUID, e a resposta inclui o CPF do operador. Os IDs são UUIDv7, com 74 bits aleatórios, mas, como visto na aula 2, um identificador longo não substitui autorização por objeto. Nenhum scanner do pipeline cobre isso. Esse é o caminho de ataque mais relevante da aplicação, e ele combina dois achados que, isolados, parecem menores: a ausência de autenticação e a exposição de rede. Aceitei o risco até 13/12/2026, ou antes de qualquer implantação fora do ambiente local, com o registro abaixo, que também está no arquivo de exceções como EXC-009 (categoria \texttt{manual}), para que o gate reprove quando o prazo vencer. O escopo é toda a API. É aceitável agora porque a API só roda localmente e no runner do CI, com dados sintéticos, publicada no host só em \texttt{127.0.0.1}. O risco residual é que qualquer container da rede do compose e qualquer processo local alcançam a porta. Os controles compensatórios são a imutabilidade do banco e a trilha de auditoria, que tornam qualquer gravação indevida rastreável. A correção prevista é Spring Security com papéis e checagem de serventia por objeto.
 
 \subsection{Achados a investigar e limitações}
 
-Ficaram em investigação, sem bloquear: \texttt{X-Content-Type-Options} e \texttt{Cross-Origin-\allowbreak Resource-Policy} ausentes (risco baixo em APIs JSON sem sessão); \texttt{HEALTHCHECK} ausente nos Dockerfiles de IA e benchmark; capabilities do Postgres e dos serviços de lote; e dois pacotes do SO com CVE alta e correção na imagem base da IA. Também registro um falso negativo das ferramentas: imagens base com tag mutável não foram apontadas por nenhum scanner. Por fim, um gate aprovado significa apenas que nenhum achado das ferramentas configuradas viola a política, e não que a aplicação é segura. Ficam fora do alcance do pipeline a autorização por objeto, a lógica de negócio (por exemplo, a reutilização de uma pessoa já cadastrada com o mesmo CPF e outro nome), a cobertura autenticada do DAST e as vulnerabilidades ainda não publicadas.
+``Investigar'' é um estado temporário: o item não bloqueia, mas tem dono (eu), prazo de revisão (13/12/2026) e critério de saída, listados em \arq{docs/triagem.md}. O grupo mais numeroso são os pacotes do sistema operacional da imagem \texttt{ia} (Debian 13): 54 ocorrências HIGH, das quais 53 ainda não têm correção publicada (família \texttt{util-linux}, \texttt{libsqlite3}, \texttt{openssl}, \texttt{ncurses}). Nenhum desses componentes está no caminho de uma requisição. O uvicorn serve HTTP sem TLS dentro da rede do compose, a aplicação não usa SQLite, e utilitários como \texttt{mount} e \texttt{login} não são executados por um processo que, além disso, roda sem root e sem capabilities. A única ocorrência com correção (\texttt{libzstd1}) depende de trocar o digest da imagem base. Aqui há uma interação com a fixação por digest: as correções do SO deixam de entrar sozinhas, e o gatilho para trocar o digest passa a ser o próprio SCA indicar correção disponível. Também ficam em investigação o \texttt{HEALTHCHECK} do Dockerfile da IA (o compose já tem um), as capabilities do Postgres e dos serviços de lote, as CVEs de severidade desconhecida e a página HTML de erro que o Tomcat devolve para URLs malformadas como \texttt{/atos/\%00}, que não traz versão nem detalhe interno.
+
+Por fim, um gate aprovado significa apenas que nenhum achado das ferramentas configuradas viola a política, e não que a aplicação é segura. Ficam fora do alcance do pipeline a autorização por objeto, a lógica de negócio (por exemplo, a reutilização de uma pessoa já cadastrada com o mesmo CPF e outro nome), a cobertura autenticada do DAST e as vulnerabilidades ainda não publicadas.
 
 % =====================================================================
 \section{Correção e revalidação}\label{sec:ciclo}
 
 \textbf{Caso escolhido:} \texttt{CKV\_DOCKER\_3} em \arq{demo-ia/Dockerfile}. O Dockerfile da API de classificação não definia \texttt{USER}, então o uvicorn rodava como root no container que recebe texto pela rede e carrega um modelo serializado. É um achado real, presente desde o repositório de origem. Se um atacante conseguisse executar código no processo (por uma falha numa biblioteca ou por um modelo adulterado), ele teria root dentro do container, com mais facilidade para alterar a imagem em execução e explorar o kernel. Rodar sem privilégios não impede a falha inicial, mas limita o que ela permite.
 
-Para que a evidência fosse comparável, tratei todos os outros achados antes, e a execução vermelha teve esse achado como único bloqueio.
+Para que a evidência fosse comparável, preparei a execução vermelha de propósito: tratei todos os outros achados antes e deixei este por último, para que ele fosse o único bloqueio. O achado é real, mas a ordem foi escolhida. Um efeito visível disso é que a justificativa da EXC-007, já presente no commit vermelho, antecipava que a regra seria corrigida na imagem da IA.
 
 \begin{center}
 \small
@@ -287,7 +346,7 @@ SHA-256 de \arq{security_gate.py} & \texttt{ca124f7d...ba49} & \texttt{ca124f7d.
 
 Trecho do resumo do gate na execução vermelha:
 
-\begin{Verbatim}[numbers=none]
+\begin{Verbatim}[numbers=none,samepage=true]
 | iac | checkov 3.4.5; kics 2.2.1 | **BLOQUEADO** | 1 | 11 | 1 | 1 |
 ### iac: achados bloqueantes
 | CKV_DOCKER_3 | `demo-ia/Dockerfile` | n/d (Checkov OSS) | container sem usuário dedicado roda como root |
@@ -295,7 +354,7 @@ Trecho do resumo do gate na execução vermelha:
 
 A correção (commit \texttt{9baecec}) cria um usuário de sistema e troca para ele. O estágio de gráficos, que herda o usuário, volta a root só para instalar suas dependências e termina de novo como 10001, o que também satisfaz o \texttt{CKV\_DOCKER\_8}. Como o job de gráficos grava num diretório do host, o compose passou a rodá-lo com o uid/gid do usuário do host:
 
-\begin{Verbatim}[numbers=none]
+\begin{Verbatim}[numbers=none,samepage=true]
 --- a/demo-ia/Dockerfile
 +++ b/demo-ia/Dockerfile
  COPY modelos/ modelos/
@@ -315,9 +374,20 @@ A correção (commit \texttt{9baecec}) cria um usuário de sistema e troca para 
 +    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
 \end{Verbatim}
 
-Antes de enviar, verifiquei localmente que o container sobe saudável, que \texttt{id} dentro dele mostra \texttt{uid=10001(ia)}, que \texttt{POST /classificar} responde e que o job de gráficos gera os PNGs.
+Antes de enviar, verifiquei localmente que o container sobe saudável, que \texttt{id} dentro dele mostra \texttt{uid=10001(ia)}, que \texttt{POST /classificar} responde e que o job de gráficos gera os PNGs (\arq{docs/evidencias/ciclo-verde/usuario-container.txt}). No CI, a execução verde confirma que a API continuou funcionando sem root: o DAST recebeu 200 em 127 requisições \texttt{POST /classificar}. Trecho do resumo do gate e do relatório do Checkov na execução verde:
+
+\begin{Verbatim}[numbers=none,samepage=true]
+## Security gate: **APROVADO**
+| iac | checkov 3.4.5; kics 2.2.1 | **APROVADO** | 0 | 11 | 1 | 1 |
+checkov-ckv-docker-3.json (execução 46200523877):
+  CKV_DOCKER_3  /demo-ia/Dockerfile     PASSED
+  CKV_DOCKER_3  /docker/api.Dockerfile  PASSED
+  CKV_DOCKER_3  /docker/Dockerfile      FAILED (coberto pela EXC-007, depois substituída por correção)
+\end{Verbatim}
 
 \textbf{O controle continuou ativo.} Três fatos sustentam isso. Primeiro, os SHA-256 da política, das exceções e do gate são idênticos nas duas execuções. Segundo, \texttt{git diff a6d95f5 9baecec} altera só \arq{demo-ia/Dockerfile}, \arq{docker-compose.yml} e \arq{.env.example} (9 linhas), e o diff da política entre os dois commits é vazio; o \texttt{CKV\_DOCKER\_3} continua na lista \texttt{checkov\_bloquear}. Terceiro, na execução verde o Checkov continuou avaliando a regra: ela aparece como PASSED em \arq{/demo-ia/Dockerfile} e, naquele momento, ainda como FAILED em \arq{/docker/Dockerfile}, coberto por uma exceção depois substituída por correção. Essa execução mostra que a regra seguia ativa para os demais arquivos. Os arquivos de evidência estão em \arq{docs/evidencias/ciclo-vermelho/} e \arq{docs/evidencias/ciclo-verde/}, e o diff completo está no ZIP.
+
+\textbf{Teste de regressão.} Seguindo a ideia da aula 5 de que uma falha encontrada deve deixar uma ``cicatriz'' no pipeline, o job de DAST passou a registrar o uid do processo principal dos containers \texttt{api} e \texttt{ia} em execução (\texttt{docker compose exec ... id -u}). Se algum deles voltar a rodar como root, o gate bloqueia com a regra \texttt{container-root-em-execucao}, independentemente do que o Dockerfile declara; se o uid não puder ser verificado, é falha de análise. Assim, a correção passa a ser verificada no artefato em execução, e não só na análise estática.
 
 % =====================================================================
 \section{Fontes e uso de IA}
@@ -328,7 +398,7 @@ As bases conceituais foram as notas de aula e os slides do Prof. Jean Everson Ma
 
 \subsection{Uso de IA}
 
-Conforme a orientação do professor e a Resolução Normativa 217/2025/CUn, declaro que o trabalho foi feito com o Claude Code (Anthropic), modelo Claude Opus 5.5, entre 28/11 e 01/12/2026, em modo agêntico. Eu escrevi as instruções iniciais, com objetivo, restrições (diff mínimo, nenhum controle desativado, nenhuma credencial real, merge só com o gate aprovado), contextualização com as aulas e um plano sugerido. O agente executou o diagnóstico, a adaptação HTTP, o workflow, o gate e seus testes, as regras locais, a triagem, as correções, as demonstrações e a primeira versão deste relatório. Subagentes de contexto limpo revisaram cada etapa: o do CP0 reproduziu o fluxo e apontou o vazamento de mensagens internas; o do plano apontou os riscos de SAST sem achados e de DAST raso; e o da triagem contestou as exceções, o que levou à substituição de duas delas por correções. A aplicação de base (INE5448) também foi desenvolvida por mim com apoio de IA. A revisão humana final, a decisão de entrega e a responsabilidade pelas decisões de segurança são minhas. O detalhamento por arquivo está em \arq{docs/uso-de-ia.md}.
+Conforme a orientação do professor e a Resolução Normativa 217/2025/CUn, declaro que o trabalho foi feito com o Claude Code (Anthropic), modelo Claude Opus 5.5, entre 28/11 e 01/12/2026, em modo agêntico. Eu escrevi as instruções iniciais, com objetivo, restrições (diff mínimo, nenhum controle desativado, nenhuma credencial real, merge só com o gate aprovado), contextualização com as aulas e um plano sugerido. O agente executou o diagnóstico, a adaptação HTTP, o workflow, o gate e seus testes, as regras locais, a triagem, as correções, as demonstrações e a primeira versão deste relatório. Subagentes de contexto limpo revisaram cada etapa: o do CP0 reproduziu o fluxo e apontou o vazamento de mensagens internas; o do plano apontou os riscos de SAST sem achados e de DAST raso; o da triagem contestou as exceções, o que levou à substituição de duas delas por correções; e seis auditores finais, um por critério de avaliação, apontaram brechas (por exemplo, a possibilidade de um PR alterar a própria política) que foram corrigidas antes da entrega. A aplicação de base (INE5448) também foi desenvolvida por mim com apoio de IA. A revisão humana final, a decisão de entrega e a responsabilidade pelas decisões de segurança são minhas. O detalhamento por arquivo está em \arq{docs/uso-de-ia.md}.
 
 % =====================================================================
 \appendix

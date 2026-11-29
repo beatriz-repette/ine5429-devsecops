@@ -3,7 +3,7 @@ max_dias_excecao: 15
 categorias_obrigatorias: [secrets, sca, sast, iac, dast]
 
 secrets:
-  commits_minimos: 1
+  exigir_historico_completo: true
 
 sca:
   alvos_obrigatorios:
@@ -57,10 +57,11 @@ dast:
     "40042": "Spring Actuator exposto (pode vazar env/heapdump/credenciais)"
     "10023": "divulgação de informação de depuração"
     "90022": "mensagem de erro da aplicação exposta"
+  containers_nao_root: [api, ia]
   alcance_obrigatorio:
     api:
-      - {metodo: POST, caminho: /atos, exige_2xx: true}
-      - {metodo: GET, caminho: "/atos/{id}", exige_2xx: true}
-      - {metodo: GET, caminho: "/atos/{id}/verificacao", exige_2xx: true}
+      - {metodo: POST, caminho: /atos, exige_2xx: true, min_requisicoes: 100}
+      - {metodo: GET, caminho: "/atos/{id}", exige_2xx: true, min_requisicoes: 20}
+      - {metodo: GET, caminho: "/atos/{id}/verificacao", exige_2xx: true, min_requisicoes: 20}
     ia:
-      - {metodo: POST, caminho: /classificar, exige_2xx: true}
+      - {metodo: POST, caminho: /classificar, exige_2xx: true, min_requisicoes: 50}

@@ -123,3 +123,26 @@ excecoes:
     responsavel: Beatriz Repette
     criada_em: 2026-11-28
     revisar_ate: 2026-12-13
+
+  - id: EXC-009
+    tipo: risco_aceito
+    categoria: manual
+    regra: M-03-api-sem-autenticacao
+    alvo: "ref-core: todos os endpoints de /atos e /serventias"
+    justificativa: >-
+      A API não tem autenticação nem autorização por objeto. Nenhum scanner gera esse
+      achado (o ZAP não sabe quem deveria ver o quê), por isso ele fica na categoria
+      manual, que o gate valida só pela data. Enquanto a API roda apenas no ambiente
+      local e no runner efêmero do CI, com dados sintéticos, o risco é aceitável.
+    evidencia: >-
+      Revisão manual (docs/triagem.md, M-03): os controllers não exigem credencial e
+      GET /atos/{id} devolve o CPF do operador a qualquer cliente que alcance a porta.
+    risco_residual: >-
+      Qualquer container da rede do compose e qualquer processo local do host alcançam
+      a porta 8080 e podem gravar atos e ler dados pessoais.
+    controles_compensatorios: >-
+      Porta publicada só em 127.0.0.1; ambiente sem dados reais; banco imutável com trilha
+      de auditoria encadeada, que torna qualquer gravação indevida rastreável.
+    responsavel: Beatriz Repette
+    criada_em: 2026-11-29
+    revisar_ate: 2026-12-13

@@ -1,0 +1,127 @@
+## Security gate: **REPROVADO**
+
+> Execução com simulação controlada de falha operacional: `dast-alvo-inacessivel (PR de simulação controlada, não fazer merge)`
+
+| Categoria | Ferramenta | Estado | Bloquear | Investigar | Liberado | Exceções |
+| --- | --- | --- | --- | --- | --- | --- |
+| secrets | gitleaks 8.30.1 | **APROVADO** | 0 | 0 | 9 | 9 |
+| sca | trivy 0.76.2 | **APROVADO** | 0 | 54 | 348 | 2 |
+| sast | semgrep 1.185.0 (p/java, p/python, p/owasp-top-ten, .semgrep/regras-projeto.yml) | **APROVADO** | 0 | 0 | 0 | 0 |
+| iac | checkov 3.4.5; kics 2.2.1 | **APROVADO** | 0 | 11 | 0 | 0 |
+| dast | zap 2.17.0 | **FALHA_DE_ANALISE** | 0 | 0 | 0 | 0 |
+
+<details><summary>secrets: cobertura</summary>
+
+- commits_varridos: 57
+- commits_no_historico: 60
+
+</details>
+
+<details><summary>sca: 54 a investigar</summary>
+
+| Regra | Alvo | Severidade | Motivo |
+| --- | --- | --- | --- |
+| CVE-2026-76642 | `ia:bsdutils@1:2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:bsdutils@1:2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:bsdutils@1:2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:bsdutils@1:2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-54369 | `ia:libacl1@2.3.2-2+b1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:libblkid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:libblkid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:libblkid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:libblkid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:liblastlog2-2@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:liblastlog2-2@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:liblastlog2-2@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:liblastlog2-2@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:libmount1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:libmount1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:libmount1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:libmount1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2025-69720 | `ia:libncursesw6@6.5+20250216-2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:libsmartcols1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:libsmartcols1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:libsmartcols1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:libsmartcols1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-119373 | `ia:libsqlite3-0@3.46.1-7+deb13u2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-119374 | `ia:libsqlite3-0@3.46.1-7+deb13u2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-119379 | `ia:libsqlite3-0@3.46.1-7+deb13u2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-107494 | `ia:libssl3t64@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-124709 | `ia:libssl3t64@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-16742 | `ia:libsystemd0@257.13-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2025-69720 | `ia:libtinfo6@6.5+20250216-2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-16742 | `ia:libudev1@257.13-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-124851 | `ia:libzstd1@1.5.7+dfsg-1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2025-69720 | `ia:ncurses-base@6.5+20250216-2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2025-69720 | `ia:ncurses-bin@6.5+20250216-2` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-107494 | `ia:openssl@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-124709 | `ia:openssl@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-107494 | `ia:openssl-provider-legacy@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-124709 | `ia:openssl-provider-legacy@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-9538 | `ia:perl-base@5.40.1-6+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-76642 | `ia:util-linux@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78408 | `ia:util-linux@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78409 | `ia:util-linux@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-78410 | `ia:util-linux@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+
+</details>
+
+<details><summary>sca: cobertura</summary>
+
+- enriquecimento_kev_epss: ok
+- pacotes_api: 230
+- pacotes_ia: 111
+
+</details>
+
+<details><summary>sast: cobertura</summary>
+
+- arquivos_escaneados: 50
+- regras_executadas: 221
+
+</details>
+
+<details><summary>iac: 11 a investigar</summary>
+
+| Regra | Alvo | Severidade | Motivo |
+| --- | --- | --- | --- |
+| CKV_DOCKER_2 | `docker/Dockerfile` | n/d (Checkov OSS) | sem HEALTHCHECK: afeta disponibilidade, não confidencialidade |
+| CKV_DOCKER_2 | `demo-ia/Dockerfile` | n/d (Checkov OSS) | sem HEALTHCHECK: afeta disponibilidade, não confidencialidade |
+| ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
+| ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
+| ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.postgres` | MEDIUM | query fora da lista de bloqueio |
+| 698ed579-b239-4f8f-a388-baa4bcb13ef8 | `docker-compose.yml#services.api` | MEDIUM | query fora da lista de bloqueio |
+| 698ed579-b239-4f8f-a388-baa4bcb13ef8 | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
+| 698ed579-b239-4f8f-a388-baa4bcb13ef8 | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
+| 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
+| 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
+| 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.postgres` | MEDIUM | query fora da lista de bloqueio |
+
+</details>
+
+<details><summary>iac: cobertura</summary>
+
+- checkov_checks_por_framework: {'dockerfile': 169, 'github_actions': 176}
+- kics_arquivos: 1
+
+</details>
+
+### dast: falha de análise
+- seed da API falhou: a aplicação não respondeu ao fluxo funcional antes do scan
+
+Integridade dos controles (SHA-256):
+- `security-policy.yml`: `0b6e400f5a89c41be851b42446918a2e786124aacb6563e9fd30126b3b2c2cc5`
+- `security-exceptions.yml`: `32729dd522a05c24e9c8fead01f36d50ed09d077bbab13d823827b5e49bfe836`
+- `security_gate.py`: `ca124f7dee9556ec4c8498c885af65f60423a2db7b46fe3ce31da7053202ba49`

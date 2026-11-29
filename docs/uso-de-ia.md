@@ -28,6 +28,7 @@ A aplicação de base (PoC OTC-REF, INE5448, 2026/1) também foi desenvolvida po
 | --- | --- |
 | CP0 | revisor de contexto limpo do diagnóstico e da adaptação HTTP; reproduziu o fluxo com docker compose, rodou os testes e apontou o vazamento de mensagens internas no tratamento de erros (corrigido e transformado em regra Semgrep) |
 | CP1 | revisor do plano; apontou o risco de SAST sem achados, DAST só na camada de validação e falta de prova de que a regra continuou ativa (todos incorporados) |
+| CP7 | seis auditores finais em paralelo, um por critério de avaliação e um para entrega e uso de IA; apontaram, entre outros, a possibilidade de um PR alterar a própria política, o histórico do Gitleaks não exigido por inteiro, a falta do KEV/EPSS relaxando a política, endpoints com parâmetro de caminho não atacados pelo DAST e contagens erradas na triagem; tudo foi corrigido antes da entrega |
 | CP4 | "advogado do diabo" da triagem; contestou as exceções e levou à substituição de duas delas (root na imagem de benchmark, Actuator) por correções, à retirada das senhas padrão e à redução do prazo das exceções |
 
 ## Fontes e documentação de terceiros

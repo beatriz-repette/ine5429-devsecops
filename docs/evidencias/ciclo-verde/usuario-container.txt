@@ -1,0 +1,10 @@
+# Verificação local do usuário dos containers (imagens construídas a partir do branch cp7-entrega, que mantém a correção de 9baecec), 2026-11-28T21:01:18-03:00
+$ docker compose exec ia id
+uid=10001(ia) gid=999(ia) groups=999(ia)
+$ docker compose exec api id
+uid=10001(api) gid=999(api) groups=999(api)
+$ docker inspect --format "{{.Config.User}}" poc-otc-ia:latest poc-otc-api:latest
+10001
+10001
+$ curl -s -X POST localhost:8000/classificar (como uid 10001)
+{"classe":"suspeita","confianca":0.4667}

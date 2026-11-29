@@ -48,7 +48,7 @@ HTTP 400
 $ POST /atos com CPF inválido (esperado 400)
 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/atos"}
 HTTP 400
-$ GET /atos/abc (esperado 400 sem mensagem interna)
+$ GET /atos/abc (esperado 400; mensagem genérica do Spring, sem a mensagem interna do JDK "Invalid UUID string")
 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Failed to convert 'id' with value: 'abc'","instance":"/atos/abc"}
 HTTP 400
 $ GET /v3/api-docs (rotas publicadas)
