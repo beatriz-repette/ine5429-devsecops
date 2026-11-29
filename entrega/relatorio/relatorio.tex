@@ -27,8 +27,8 @@
 \newcommand{\RUNVERDE}{46200523877}
 \newcommand{\RUNFALHA}{46202562375}
 \newcommand{\PRFALHA}{3}
-\newcommand{\RUNFINAL}{46205171351}
-\newcommand{\SHAFINAL}{627275d}
+\newcommand{\RUNFINAL}{46206814212}
+\newcommand{\SHAFINAL}{e5fe312}
 \newcommand{\RUNTRAVA}{46204246842}
 \newcommand{\RUNREGRESSAO}{46205969499}
 
@@ -108,7 +108,7 @@ Execução sob meu controle & \texttt{docker compose} local e no runner efêmero
 
 O ambiente local foi um Ubuntu 24.04.1 com Docker 29.6.0 e Docker Compose 5.2.0. Compilei e testei o Java em container (\texttt{maven:3.9-eclipse-temurin-21}), porque a máquina tem JDK 25. O CI roda em runners \texttt{ubuntu-24.04} do GitHub. O repositório é privado. O PDF, com a configuração integral no Apêndice A, e o ZIP bastam para avaliar o trabalho; se for útil, posso dar acesso ao repositório.
 
-O ponto de partida foi o commit \texttt{1a8a6d0} (último do histórico de 37 commits do repositório de desenvolvimento, espelhado com o histórico completo). As execuções usadas como evidência estão ligadas aos commits abaixo. Todos estão no \texttt{master} por merge commit, exceto o da simulação de falha, que fica no PR \#3, fechado sem merge:
+O ponto de partida foi o commit \texttt{1a8a6d0} (último do histórico de 37 commits do repositório de desenvolvimento, espelhado com o histórico completo). As execuções usadas como evidência estão ligadas aos commits abaixo. Todos estão no \texttt{master} por merge commit, exceto os das duas simulações, que ficam nos PRs \#3 e \#6, fechados sem merge:
 
 \begin{center}
 \small
@@ -122,6 +122,7 @@ Execução & Commit & Gate & Papel no relatório \\
 \run{\RUNFALHA} & \texttt{e07ff4d} & reprovado & falha operacional simulada (DAST sem alvo) \\
 \run{\RUNTRAVA} & \texttt{a2a1a7a} & reprovado & trava: PR \#5 altera os controles sem o rótulo de revisão \\
 \run{46204784210} & \texttt{7c305cb} & aprovado & PR \#5 com o rótulo \texttt{revisao-de-controles} \\
+\run{\RUNREGRESSAO} & \texttt{b7b1e7c} & reprovado & regressão simulada: container da IA como root (PR \#6, fora do \texttt{master}) \\
 \run{\RUNFINAL} & \texttt{\SHAFINAL} & aprovado & versão final entregue \\
 \bottomrule
 \end{tabularx}
@@ -143,11 +144,11 @@ Categoria & Ferramenta & Alvo e configuração & Evidência na execução final 
 Categoria & Ferramenta & Alvo e configuração & Evidência \\
 \midrule
 \endhead
-Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{-{}-redact} & 61 commits varridos, todos os commits sem merge de um histórico de 65 (o gate exige essa igualdade e um checkout não raso); 9 achados, todos falsos positivos cobertos por exceções específicas \\
-SCA & Trivy 0.76.2 & imagens construídas \texttt{api} e \texttt{ia} (pacotes de linguagem e do SO); SBOM CycloneDX por imagem; enriquecimento CISA KEV e EPSS & inventário de 230 pacotes na \texttt{api} (fat jar e SO) e 111 na \texttt{ia}; SBOMs \arq{sbom-api.cdx.json} e \arq{sbom-ia.cdx.json}; nenhuma CVE do KEV \\
+Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{-{}-redact} & 66 commits varridos, cobrindo os 65 commits sem merge de um histórico de 70 (o gate exige essa cobertura e um checkout não raso); 9 achados, todos falsos positivos cobertos por exceções específicas \\
+SCA & Trivy 0.76.2 & imagens construídas \texttt{api} e \texttt{ia} (pacotes de linguagem e do SO); SBOM CycloneDX por imagem; enriquecimento CISA KEV e EPSS & inventário de 230 pacotes na \texttt{api} (fat jar e SO) e 111 na \texttt{ia}; SBOMs \arq{sbom-api.cdx.json} e \arq{sbom-ia.cdx.json}; nenhuma CVE do KEV; 66 ocorrências do SO sem correção em investigação \\
 SAST & Semgrep 1.185.0 & \arq{*.java} e \arq{*.py}; rulesets \texttt{p/java}, \texttt{p/python}, \texttt{p/owasp-top-ten} e quatro regras locais & 221 regras em 51 arquivos, com os arquivos da superfície HTTP em \texttt{paths.scanned}; na primeira execução, as regras locais acusaram \arq{demo-ia/api.py} nas linhas 24 (pickle) e 38 (\texttt{str} sem limite) \\
-IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov: 169 verificações em Dockerfiles e 184 no workflow; KICS: 1 arquivo \\
-DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 5639 requisições; \texttt{POST /atos} 1340 (249 com 201), \texttt{GET /atos/\{id\}} 330, \texttt{/verificacao} 140, \texttt{GET /serventias/\{id\}} 248; API de IA: 1224 requisições, \texttt{POST /classificar} 141 (137 com 200); uid 10001 nos dois containers \\
+IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov: 186 verificações em Dockerfiles e 184 no workflow; KICS: 1 arquivo \\
+DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 5639 requisições; \texttt{POST /atos} 1339 (249 com 201), \texttt{GET /atos/\{id\}} 330, \texttt{/verificacao} 140, \texttt{GET /serventias/\{id\}} 248; API de IA: 1224 requisições, \texttt{POST /classificar} 141 (137 com 200); uid 10001 nos dois containers \\
 \bottomrule
 \end{longtable}
 \end{small}
@@ -175,7 +176,7 @@ O pipeline também é superfície de ataque (\emph{aula 1}). O workflow declara 
 
 O job \texttt{security-gate} depende de todos os outros, roda com \texttt{if: always()}, baixa os artefatos e executa \arq{scripts/security_gate.py}, que lê \arq{security-policy.yml} e \arq{security-exceptions.yml}. Para cada categoria, o gate primeiro valida a análise e só depois olha os achados. A validação confere se o \arq{status.json} existe e indica conclusão; se o código de saída está entre os aceitos para aquela ferramenta (o Gitleaks devolve 1 quando acha algo, o que é normal; o KICS devolve 126 quando não executa); se o relatório existe, não está vazio e é um JSON com a estrutura esperada; e se houve cobertura mínima: checkout não raso e todos os commits sem merge varridos pelo Gitleaks; pacotes \texttt{jar} e \texttt{python-pkg} nas imagens e enriquecimento KEV/EPSS disponível; arquivos obrigatórios e pelo menos 50 regras no SAST; frameworks \texttt{dockerfile} e \texttt{github\_actions} no Checkov; e, no DAST, respostas 2xx e um número mínimo de requisições em cada endpoint do fluxo, além do usuário dos containers em execução. Se qualquer item falha, a categoria fica em \texttt{FALHA\_DE\_ANALISE}, que reprova por padrão (\emph{fail closed}); só uma exceção explícita do tipo \texttt{fail\_open} poderia mudar isso, e não há nenhuma.
 
-Depois, cada achado recebe \texttt{BLOQUEAR}, \texttt{INVESTIGAR} ou \texttt{LIBERAR}, as três respostas de \emph{quality gate} vistas em aula, e as exceções são aplicadas. O gate imprime no resumo da execução uma tabela por categoria, os achados bloqueantes e os a investigar, e o SHA-256 da política, das exceções e do próprio script, o que permite comparar execuções. O gate tem 42 testes pytest, que rodam no job \texttt{gate-tests}; se eles falharem, o gate reprova, porque a decisão deixaria de ser confiável.
+Depois, cada achado recebe \texttt{BLOQUEAR}, \texttt{INVESTIGAR} ou \texttt{LIBERAR}, as três respostas de \emph{quality gate} vistas em aula, e as exceções são aplicadas. O gate imprime no resumo da execução uma tabela por categoria, os achados bloqueantes e os a investigar, e o SHA-256 da política, das exceções e do próprio script, o que permite comparar execuções. O gate tem 47 testes pytest, que rodam no job \texttt{gate-tests}; se eles falharem, o gate reprova, porque a decisão deixaria de ser confiável.
 
 Como não há \emph{branch protection}, um PR poderia afrouxar a própria política e passar verde. Para fechar essa brecha, apontada na auditoria final, o job do gate verifica se o PR altera algum arquivo de controle (política, exceções, gate, testes, workflow ou regras locais) e, nesse caso, só prossegue com o rótulo \texttt{revisao-de-controles}, uma marcação explícita de que a mudança foi revista por uma pessoa. O PR \#5 foi aberto sem o rótulo para testar a trava, e a execução \run{\RUNTRAVA} reprovou com ``PR altera os controles de segurança sem o rótulo revisao-de-controles''. A trava cobre a política, as exceções, todos os scripts (inclusive o enriquecimento KEV/EPSS, que poderia ser adulterado para anular a regra do KEV), os testes, o workflow e as regras locais.
 

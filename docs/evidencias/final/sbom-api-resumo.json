@@ -5,6 +5,10 @@
   "imagem": "poc-otc-api:latest",
   "exemplos": [
     {
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-3"
+    },
+    {
       "name": "jackson-databind",
       "version": "2.21.7"
     },

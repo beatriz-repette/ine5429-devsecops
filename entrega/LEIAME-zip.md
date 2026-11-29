@@ -8,7 +8,7 @@ Este ZIP contém tudo o que o workflow invoca e o necessário para conferir a de
 | `security-policy.yml` | política: o que bloqueia, o que é investigado e o que é liberado, por categoria |
 | `security-exceptions.yml` | exceções com escopo, justificativa, evidência, risco residual, controles, responsável e prazo |
 | `scripts/security_gate.py` | gate final: valida cada análise (falha operacional ≠ sem achados), aplica política e exceções |
-| `tests/test_security_gate.py` | 42 testes pytest do gate (rodam no job `gate-tests`) |
+| `tests/test_security_gate.py` | 47 testes pytest do gate (rodam no job `gate-tests`) |
 | `scripts/dast_scan.sh`, `scripts/zap_hooks.py` | seed da API, ZAP API scan com replacer de IDs e exportação do alcance |
 | `scripts/enriquecer_sca.py` | consulta CISA KEV e EPSS para as CVEs do Trivy |
 | `scripts/escrever_status.py` | grava o `status.json` de cada job de coleta |

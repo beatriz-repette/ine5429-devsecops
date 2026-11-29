@@ -5,6 +5,10 @@
   "imagem": "poc-otc-ia:latest",
   "exemplos": [
     {
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-1+deb13u1"
+    },
+    {
       "name": "fastapi",
       "version": "0.165.0"
     },
