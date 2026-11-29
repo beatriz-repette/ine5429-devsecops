@@ -3,21 +3,21 @@
 | Categoria | Ferramenta | Estado | Bloquear | Investigar | Liberado | Exceções |
 | --- | --- | --- | --- | --- | --- | --- |
 | secrets | gitleaks 8.30.1 | **APROVADO** | 0 | 0 | 9 | 9 |
-| sca | trivy 0.76.2 | **APROVADO** | 0 | 69 | 333 | 2 |
+| sca | trivy 0.76.2 | **APROVADO** | 0 | 66 | 333 | 2 |
 | sast | semgrep 1.185.0 (p/java, p/python, p/owasp-top-ten, .semgrep/regras-projeto.yml) | **APROVADO** | 0 | 0 | 0 | 0 |
 | iac | checkov 3.4.5; kics 2.2.1 | **APROVADO** | 0 | 11 | 0 | 0 |
 | dast | zap 2.17.0 | **APROVADO** | 0 | 7 | 23 | 0 |
 
 <details><summary>secrets: cobertura</summary>
 
-- commits_varridos: 61
-- commits_sem_merge: 61
-- commits_no_historico: 65
+- commits_varridos: 66
+- commits_sem_merge: 65
+- commits_no_historico: 70
 - checkout_raso: false
 
 </details>
 
-<details><summary>sca: 69 a investigar</summary>
+<details><summary>sca: 66 a investigar</summary>
 
 | Regra | Alvo | Severidade | Motivo |
 | --- | --- | --- | --- |
@@ -67,12 +67,10 @@
 | CVE-2026-78408 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78409 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78410 | `ia:libuuid1@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
-| CVE-2026-124851 | `ia:libzstd1@1.5.7+dfsg-1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-76642 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78408 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78409 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78410 | `ia:login@1:4.16.0-2+really2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
-| CVE-2026-135901 | `ia:login.defs@1:4.17.4-2` | UNKNOWN | severidade UNKNOWN: sem classificação, exige triagem manual |
 | CVE-2026-76642 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78408 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-78409 | `ia:mount@2.41.5-0+deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
@@ -81,6 +79,8 @@
 | CVE-2025-69720 | `ia:ncurses-bin@6.5+20250216-2` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-107494 | `ia:openssl@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 | CVE-2026-124709 | `ia:openssl@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-107494 | `ia:openssl-provider-legacy@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
+| CVE-2026-124709 | `ia:openssl-provider-legacy@3.5.9-1~deb13u1` | HIGH | pacote do SO HIGH: depende da imagem base |
 
 </details>
 
@@ -103,8 +103,8 @@
 
 | Regra | Alvo | Severidade | Motivo |
 | --- | --- | --- | --- |
-| CKV_DOCKER_2 | `docker/Dockerfile` | n/d (Checkov OSS) | sem HEALTHCHECK: afeta disponibilidade, não confidencialidade |
 | CKV_DOCKER_2 | `demo-ia/Dockerfile` | n/d (Checkov OSS) | sem HEALTHCHECK: afeta disponibilidade, não confidencialidade |
+| CKV_DOCKER_2 | `docker/Dockerfile` | n/d (Checkov OSS) | sem HEALTHCHECK: afeta disponibilidade, não confidencialidade |
 | ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
 | ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.postgres` | MEDIUM | query fora da lista de bloqueio |
 | ce76b7d0-9e77-464d-b86f-c5c48e03e22d | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
@@ -112,14 +112,14 @@
 | 698ed579-b239-4f8f-a388-baa4bcb13ef8 | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
 | 698ed579-b239-4f8f-a388-baa4bcb13ef8 | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
 | 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.app` | MEDIUM | query fora da lista de bloqueio |
-| 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
 | 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.postgres` | MEDIUM | query fora da lista de bloqueio |
+| 610e266e-6c12-4bca-9925-1ed0cd29742b | `docker-compose.yml#services.graficos` | MEDIUM | query fora da lista de bloqueio |
 
 </details>
 
 <details><summary>iac: cobertura</summary>
 
-- checkov_checks_por_framework: {'dockerfile': 169, 'github_actions': 184}
+- checkov_checks_por_framework: {'dockerfile': 186, 'github_actions': 184}
 - kics_arquivos: 1
 
 </details>
@@ -144,7 +144,7 @@
 - uid_ia: 10001
 - api_mensagens: 5639
 - api_urls: 2709
-- api POST /atos: 1340 req, 249 com 2xx
+- api POST /atos: 1339 req, 249 com 2xx
 - api GET /atos/{id}: 330 req, 17 com 2xx
 - api GET /atos/{id}/verificacao: 140 req, 21 com 2xx
 - ia_mensagens: 1224
@@ -156,4 +156,4 @@
 Integridade dos controles (SHA-256):
 - `security-policy.yml`: `bddf7732e2f99097a56cdf30520fdf51906bd3df63ddcd5d509f3cb65011e316`
 - `security-exceptions.yml`: `a68a082ab4f425c30ae35b25ab9864124df8b5953f98c47c7df093ebe2f87657`
-- `security_gate.py`: `bf0473c57813f4b99cf2eb3dbd7dea39674bdeef584be99deda4c71bb888ef36`
+- `security_gate.py`: `eb61fd7c31e463f1da4988f68af7b106583f7fab629c526018d25130fa5ddba3`

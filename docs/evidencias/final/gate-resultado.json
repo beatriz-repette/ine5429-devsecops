@@ -5,7 +5,7 @@
   "integridade": {
     "security-policy.yml": "bddf7732e2f99097a56cdf30520fdf51906bd3df63ddcd5d509f3cb65011e316",
     "security-exceptions.yml": "a68a082ab4f425c30ae35b25ab9864124df8b5953f98c47c7df093ebe2f87657",
-    "security_gate.py": "bf0473c57813f4b99cf2eb3dbd7dea39674bdeef584be99deda4c71bb888ef36"
+    "security_gate.py": "eb61fd7c31e463f1da4988f68af7b106583f7fab629c526018d25130fa5ddba3"
   },
   "excecoes_vencidas": [],
   "excecoes_orfas": [],
@@ -18,9 +18,9 @@
       ],
       "falhas": [],
       "cobertura": {
-        "commits_varridos": 61,
-        "commits_sem_merge": 61,
-        "commits_no_historico": 65,
+        "commits_varridos": 66,
+        "commits_sem_merge": 65,
+        "commits_no_historico": 70,
         "checkout_raso": "false"
       },
       "achados": [
@@ -3727,17 +3727,6 @@
         {
           "categoria": "sca",
           "ferramenta": "trivy",
-          "regra": "CVE-2026-124851",
-          "alvo": "ia:libzstd1@1.5.7+dfsg-1",
-          "severidade": "HIGH",
-          "titulo": "libzstd1 1.5.7+dfsg-1 -> 1.5.7+dfsg-1+deb13u1 [os-pkgs] EPSS=0.00424",
-          "decisao": "INVESTIGAR",
-          "motivo": "pacote do SO HIGH: depende da imagem base",
-          "excecao": null
-        },
-        {
-          "categoria": "sca",
-          "ferramenta": "trivy",
           "regra": "CVE-2026-76642",
           "alvo": "ia:login@1:4.16.0-2+really2.41.5-0+deb13u1",
           "severidade": "HIGH",
@@ -3805,9 +3794,9 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "CVE-2007-5686",
-          "alvo": "ia:login.defs@1:4.17.4-2",
+          "alvo": "ia:login.defs@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "login.defs 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=0.00942",
+          "titulo": "login.defs 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=0.00942",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
           "excecao": null
@@ -3816,9 +3805,9 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "CVE-2024-56433",
-          "alvo": "ia:login.defs@1:4.17.4-2",
+          "alvo": "ia:login.defs@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "login.defs 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=0.00556",
+          "titulo": "login.defs 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=0.00556",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
           "excecao": null
@@ -3827,22 +3816,11 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "TEMP-0628843-DBAD28",
-          "alvo": "ia:login.defs@1:4.17.4-2",
+          "alvo": "ia:login.defs@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "login.defs 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=n/d",
+          "titulo": "login.defs 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=n/d",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
-          "excecao": null
-        },
-        {
-          "categoria": "sca",
-          "ferramenta": "trivy",
-          "regra": "CVE-2026-135901",
-          "alvo": "ia:login.defs@1:4.17.4-2",
-          "severidade": "UNKNOWN",
-          "titulo": "login.defs 1:4.17.4-2 -> 1:4.17.4-2+deb13u1 [os-pkgs] EPSS=n/d",
-          "decisao": "INVESTIGAR",
-          "motivo": "severidade UNKNOWN: sem classificação, exige triagem manual",
           "excecao": null
         },
         {
@@ -4267,9 +4245,9 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "CVE-2007-5686",
-          "alvo": "ia:passwd@1:4.17.4-2",
+          "alvo": "ia:passwd@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "passwd 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=0.00942",
+          "titulo": "passwd 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=0.00942",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
           "excecao": null
@@ -4278,9 +4256,9 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "CVE-2024-56433",
-          "alvo": "ia:passwd@1:4.17.4-2",
+          "alvo": "ia:passwd@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "passwd 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=0.00556",
+          "titulo": "passwd 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=0.00556",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
           "excecao": null
@@ -4289,22 +4267,11 @@
           "categoria": "sca",
           "ferramenta": "trivy",
           "regra": "TEMP-0628843-DBAD28",
-          "alvo": "ia:passwd@1:4.17.4-2",
+          "alvo": "ia:passwd@1:4.17.4-2+deb13u1",
           "severidade": "LOW",
-          "titulo": "passwd 1:4.17.4-2 -> sem correção [os-pkgs] EPSS=n/d",
+          "titulo": "passwd 1:4.17.4-2+deb13u1 -> sem correção [os-pkgs] EPSS=n/d",
           "decisao": "LIBERAR",
           "motivo": "pacote do SO LOW, fora das severidades que exigem ação",
-          "excecao": null
-        },
-        {
-          "categoria": "sca",
-          "ferramenta": "trivy",
-          "regra": "CVE-2026-135901",
-          "alvo": "ia:passwd@1:4.17.4-2",
-          "severidade": "UNKNOWN",
-          "titulo": "passwd 1:4.17.4-2 -> 1:4.17.4-2+deb13u1 [os-pkgs] EPSS=n/d",
-          "decisao": "INVESTIGAR",
-          "motivo": "severidade UNKNOWN: sem classificação, exige triagem manual",
           "excecao": null
         },
         {
@@ -4585,7 +4552,7 @@
       "falhas": [],
       "cobertura": {
         "checkov_checks_por_framework": {
-          "dockerfile": 169,
+          "dockerfile": 186,
           "github_actions": 184
         },
         "kics_arquivos": 1
@@ -4595,7 +4562,7 @@
           "categoria": "iac",
           "ferramenta": "checkov",
           "regra": "CKV_DOCKER_2",
-          "alvo": "docker/Dockerfile",
+          "alvo": "demo-ia/Dockerfile",
           "severidade": "n/d (Checkov OSS)",
           "titulo": "Ensure that HEALTHCHECK instructions have been added to container images",
           "decisao": "INVESTIGAR",
@@ -4606,7 +4573,7 @@
           "categoria": "iac",
           "ferramenta": "checkov",
           "regra": "CKV_DOCKER_2",
-          "alvo": "demo-ia/Dockerfile",
+          "alvo": "docker/Dockerfile",
           "severidade": "n/d (Checkov OSS)",
           "titulo": "Ensure that HEALTHCHECK instructions have been added to container images",
           "decisao": "INVESTIGAR",
@@ -4694,9 +4661,9 @@
           "categoria": "iac",
           "ferramenta": "kics",
           "regra": "610e266e-6c12-4bca-9925-1ed0cd29742b",
-          "alvo": "docker-compose.yml#services.graficos",
+          "alvo": "docker-compose.yml#services.postgres",
           "severidade": "MEDIUM",
-          "titulo": "Security Opt Not Set (linha 79)",
+          "titulo": "Security Opt Not Set (linha 13)",
           "decisao": "INVESTIGAR",
           "motivo": "query fora da lista de bloqueio",
           "excecao": null
@@ -4705,9 +4672,9 @@
           "categoria": "iac",
           "ferramenta": "kics",
           "regra": "610e266e-6c12-4bca-9925-1ed0cd29742b",
-          "alvo": "docker-compose.yml#services.postgres",
+          "alvo": "docker-compose.yml#services.graficos",
           "severidade": "MEDIUM",
-          "titulo": "Security Opt Not Set (linha 13)",
+          "titulo": "Security Opt Not Set (linha 79)",
           "decisao": "INVESTIGAR",
           "motivo": "query fora da lista de bloqueio",
           "excecao": null
@@ -4726,7 +4693,7 @@
         "uid_ia": "10001",
         "api_mensagens": 5639,
         "api_urls": 2709,
-        "api POST /atos": "1340 req, 249 com 2xx",
+        "api POST /atos": "1339 req, 249 com 2xx",
         "api GET /atos/{id}": "330 req, 17 com 2xx",
         "api GET /atos/{id}/verificacao": "140 req, 21 com 2xx",
         "ia_mensagens": 1224,

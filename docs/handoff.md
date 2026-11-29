@@ -12,7 +12,7 @@ Atualizado em: 28/11/2026, durante o CP7.
 | CP4 Triagem | concluído (`docs/triagem.md`), revisada pelo advogado do diabo |
 | CP5 Demonstrações | concluído: bloqueio 46198982938; ciclo 46199964054 → 46200523877; falha simulada 46202562375 (PR #3 fechado); digests PR #4 (`edc89f8`) |
 | CP6 Relatório + ZIP | `entrega/relatorio-devsecops.pdf`, `entrega/ine5429-devsecops-pipeline.zip` |
-| CP7 Auditoria | 1ª rodada feita (notas 85–92%); correções no PR #5 (merge `627275d`, versão final do código); trava de controles demonstrada em 46204246842; 2ª rodada nos critérios abaixo de 90% |
+| CP7 Auditoria | concluído: 1ª rodada 85–92%, 2ª rodada 88–95%; versão final do código `e5fe312` (PR #7), execução final 46206814212 |
 
 ## Onde está cada coisa
 
@@ -34,7 +34,6 @@ Atualizado em: 28/11/2026, durante o CP7.
 
 ## Próximos passos
 
-1. Após a execução final no master (46205171351), atualizar `docs/evidencias/final/` e os números da Tabela 1 do relatório; segunda rodada de auditoria nos critérios abaixo de 90%.
-2. Regerar PDF (`cd entrega/relatorio && latexmk -pdf relatorio.tex`, copiar para `entrega/relatorio-devsecops.pdf`) e ZIP (`entrega/montar_zip.sh a6d95f5 9baecec`).
-3. PR #6 (`cp8-versao-final`) só com documentos e entrega (não toca arquivos de controle, então não precisa do rótulo); merge com o gate verde.
-4. Bea: revisar o PDF (preencher matrícula na capa, se quiser), revisar `docs/uso-de-ia.md` e enviar no Moodle até 01/12 23:59.
+1. Bea: revisar o PDF (`entrega/relatorio-devsecops.pdf`), em especial a seção 6.2 (uso de IA, acrescentar o que ela própria conferiu) e a frase sobre acesso ao repositório na seção 1.3; preencher a matrícula na capa se quiser.
+2. Se mudar o `.tex`: `cd entrega/relatorio && latexmk -pdf relatorio.tex && cp relatorio.pdf ../relatorio-devsecops.pdf`; se mudar algo que vai no ZIP: `entrega/montar_zip.sh a6d95f5 9baecec`.
+3. Enviar PDF e ZIP no Moodle até 01/12/2026 23:59.
