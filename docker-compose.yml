@@ -28,6 +28,7 @@ services:
       context: ./demo-ia
       target: ia
     image: poc-otc-ia:latest
+    user: "0:0"   # SIMULAÇÃO CONTROLADA (PR de demonstração, não fazer merge): força root em execução
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports:
