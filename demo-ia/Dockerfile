@@ -4,6 +4,12 @@ FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0
 
 WORKDIR /app
 
+# Correções do Debian já publicadas, mas ainda não incorporadas à imagem base fixada por digest.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+       libzstd1=1.5.7+dfsg-1+deb13u1 passwd=1:4.17.4-2+deb13u1 login.defs=1:4.17.4-2+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependências do classificador e da API. Camada cacheada separadamente.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
