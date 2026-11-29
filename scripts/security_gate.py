@@ -179,7 +179,9 @@ def decidir_cve(pol, classe, sev, corrigida, em_kev, epss):
         return BLOQUEAR, f"biblioteca de runtime {sev} com correção disponível"
     if sev in pol["bloquear_com_correcao"]:
         return INVESTIGAR, f"biblioteca de runtime {sev} sem correção disponível"
-    if sev == "MEDIUM" and corrigida and epss is not None and float(epss) >= pol["epss_limite_media"]:
+    if sev == "MEDIUM" and corrigida and epss is None:
+        return INVESTIGAR, "MEDIUM com correção sem EPSS publicado: triagem manual"
+    if sev == "MEDIUM" and corrigida and float(epss) >= pol["epss_limite_media"]:
         return BLOQUEAR, f"MEDIUM com correção e EPSS {epss} >= {pol['epss_limite_media']}"
     return LIBERAR, "severidade e probabilidade de exploração baixas"
 
@@ -375,7 +377,8 @@ def carregar_excecoes(caminho: Path, max_dias: int) -> list[dict]:
         criada, revisar = dt.date.fromisoformat(str(e["criada_em"])), dt.date.fromisoformat(str(e["revisar_ate"]))
         if (revisar - criada).days > max_dias:
             raise ErroDeConfiguracao(f"exceção {e['id']}: prazo de revisão maior que {max_dias} dias")
-        if e["tipo"] != "fail_open" and "*" in e["alvo"] and not CURINGA_PERMITIDO.fullmatch(e["alvo"]):
+        tem_curinga = any(c in e["alvo"] for c in "*?[]")
+        if e["tipo"] != "fail_open" and tem_curinga and not (e["categoria"] == "secrets" and CURINGA_PERMITIDO.fullmatch(e["alvo"])):
             raise ErroDeConfiguracao(f"exceção {e['id']}: curinga só é aceito no fim de um alvo de secrets "
                                      "preso a um commit e um arquivo (commit:arquivo:regra:*)")
     return excecoes
@@ -395,7 +398,7 @@ def aplicar_excecoes(resultados: dict, excecoes: list[dict], hoje: dt.date) -> t
             orfas.append(e["id"])
             continue
         if e["tipo"] == "fail_open":
-            if res.estado == FALHA and e["regra"] == FALHA:
+            if res.estado == FALHA and e["regra"] == FALHA and any(e["alvo"] in f for f in res.falhas):
                 usada = True
                 if not vencida:
                     res.estado = APROVADO

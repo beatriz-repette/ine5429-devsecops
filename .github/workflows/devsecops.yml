@@ -285,8 +285,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           ROTULOS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          alterados=$(git diff --name-only "$BASE_SHA" HEAD -- security-policy.yml security-exceptions.yml \
-            scripts/security_gate.py tests/ .github/workflows/ .semgrep/)
+          alterados=$(git diff --name-only "$BASE_SHA" HEAD -- security-policy.yml security-exceptions.yml scripts/ \
+            tests/ .github/workflows/ .semgrep/)
           if [ -n "$alterados" ]; then
             echo "Este PR altera arquivos de controle:"; echo "$alterados"
             if ! echo "$ROTULOS" | grep -q '"revisao-de-controles"'; then

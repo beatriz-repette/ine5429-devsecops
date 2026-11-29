@@ -27,9 +27,10 @@
 \newcommand{\RUNVERDE}{46200523877}
 \newcommand{\RUNFALHA}{46202562375}
 \newcommand{\PRFALHA}{3}
-\newcommand{\RUNFINAL}{@RUNFINAL@}
-\newcommand{\SHAFINAL}{@SHAFINAL@}
-\newcommand{\RUNTRAVA}{@RUNTRAVA@}
+\newcommand{\RUNFINAL}{46205171351}
+\newcommand{\SHAFINAL}{627275d}
+\newcommand{\RUNTRAVA}{46204246842}
+\newcommand{\RUNREGRESSAO}{46205969499}
 
 \title{Implementação e Análise Crítica de Pipeline DevSecOps\\[4pt]
 \large INE5429 -- Segurança em Computação -- Trabalho Prático Individual}
@@ -119,6 +120,8 @@ Execução & Commit & Gate & Papel no relatório \\
 \run{46199964054} & \texttt{a6d95f5} & reprovado & ciclo, execução vermelha \\
 \run{46200523877} & \texttt{9baecec} & aprovado & ciclo, execução verde \\
 \run{\RUNFALHA} & \texttt{e07ff4d} & reprovado & falha operacional simulada (DAST sem alvo) \\
+\run{\RUNTRAVA} & \texttt{a2a1a7a} & reprovado & trava: PR \#5 altera os controles sem o rótulo de revisão \\
+\run{46204784210} & \texttt{7c305cb} & aprovado & PR \#5 com o rótulo \texttt{revisao-de-controles} \\
 \run{\RUNFINAL} & \texttt{\SHAFINAL} & aprovado & versão final entregue \\
 \bottomrule
 \end{tabularx}
@@ -140,11 +143,11 @@ Categoria & Ferramenta & Alvo e configuração & Evidência na execução final 
 Categoria & Ferramenta & Alvo e configuração & Evidência \\
 \midrule
 \endhead
-Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{-{}-redact} & 57 commits varridos, todos os commits sem merge de um histórico de 60 (o gate exige essa igualdade e um checkout não raso); 9 achados, todos falsos positivos cobertos por exceções específicas \\
+Secrets & Gitleaks 8.30.1 & todo o histórico (\texttt{fetch-depth: 0}, \texttt{gitleaks git}), todos os diretórios; \texttt{-{}-redact} & 61 commits varridos, todos os commits sem merge de um histórico de 65 (o gate exige essa igualdade e um checkout não raso); 9 achados, todos falsos positivos cobertos por exceções específicas \\
 SCA & Trivy 0.76.2 & imagens construídas \texttt{api} e \texttt{ia} (pacotes de linguagem e do SO); SBOM CycloneDX por imagem; enriquecimento CISA KEV e EPSS & inventário de 230 pacotes na \texttt{api} (fat jar e SO) e 111 na \texttt{ia}; SBOMs \arq{sbom-api.cdx.json} e \arq{sbom-ia.cdx.json}; nenhuma CVE do KEV \\
-SAST & Semgrep 1.185.0 & \arq{*.java} e \arq{*.py}; rulesets \texttt{p/java}, \texttt{p/python}, \texttt{p/owasp-top-ten} e quatro regras locais & 221 regras em 50 arquivos, com os arquivos da superfície HTTP em \texttt{paths.scanned}; na primeira execução, as regras locais acusaram \arq{demo-ia/api.py} nas linhas 24 (pickle) e 38 (\texttt{str} sem limite) \\
-IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov: 169 verificações em Dockerfiles e 176 no workflow; KICS: 1 arquivo \\
-DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 1930 requisições, 42 URLs, 1326 \texttt{POST /atos}, das quais 241 com 201; API de IA: 184 requisições, 30 URLs, 127 \texttt{POST /classificar} com 200 \\
+SAST & Semgrep 1.185.0 & \arq{*.java} e \arq{*.py}; rulesets \texttt{p/java}, \texttt{p/python}, \texttt{p/owasp-top-ten} e quatro regras locais & 221 regras em 51 arquivos, com os arquivos da superfície HTTP em \texttt{paths.scanned}; na primeira execução, as regras locais acusaram \arq{demo-ia/api.py} nas linhas 24 (pickle) e 38 (\texttt{str} sem limite) \\
+IaC & Checkov 3.4.5 e KICS 2.2.1 & Checkov: três Dockerfiles e o próprio workflow; KICS: \arq{docker-compose.yml} & Checkov: 169 verificações em Dockerfiles e 184 no workflow; KICS: 1 arquivo \\
+DAST & OWASP ZAP 2.17.0 (\texttt{zap-api-scan}) & as duas APIs subidas no próprio job (\texttt{docker compose}), a partir das especificações OpenAPI; \emph{seed} e \emph{replacer} de IDs & API \texttt{ref-core}: 5639 requisições; \texttt{POST /atos} 1340 (249 com 201), \texttt{GET /atos/\{id\}} 330, \texttt{/verificacao} 140, \texttt{GET /serventias/\{id\}} 248; API de IA: 1224 requisições, \texttt{POST /classificar} 141 (137 com 200); uid 10001 nos dois containers \\
 \bottomrule
 \end{longtable}
 \end{small}
@@ -174,7 +177,9 @@ O job \texttt{security-gate} depende de todos os outros, roda com \texttt{if: al
 
 Depois, cada achado recebe \texttt{BLOQUEAR}, \texttt{INVESTIGAR} ou \texttt{LIBERAR}, as três respostas de \emph{quality gate} vistas em aula, e as exceções são aplicadas. O gate imprime no resumo da execução uma tabela por categoria, os achados bloqueantes e os a investigar, e o SHA-256 da política, das exceções e do próprio script, o que permite comparar execuções. O gate tem 42 testes pytest, que rodam no job \texttt{gate-tests}; se eles falharem, o gate reprova, porque a decisão deixaria de ser confiável.
 
-Como não há \emph{branch protection}, um PR poderia afrouxar a própria política e passar verde. Para fechar essa brecha, apontada na auditoria final, o job do gate verifica se o PR altera algum arquivo de controle (política, exceções, gate, testes, workflow ou regras locais) e, nesse caso, só prossegue com o rótulo \texttt{revisao-de-controles}, uma marcação explícita de que a mudança foi revista por uma pessoa. O PR \#5 foi aberto sem o rótulo para testar a trava, e a execução \run{\RUNTRAVA} reprovou com ``PR altera os controles de segurança sem o rótulo revisao-de-controles''.
+Como não há \emph{branch protection}, um PR poderia afrouxar a própria política e passar verde. Para fechar essa brecha, apontada na auditoria final, o job do gate verifica se o PR altera algum arquivo de controle (política, exceções, gate, testes, workflow ou regras locais) e, nesse caso, só prossegue com o rótulo \texttt{revisao-de-controles}, uma marcação explícita de que a mudança foi revista por uma pessoa. O PR \#5 foi aberto sem o rótulo para testar a trava, e a execução \run{\RUNTRAVA} reprovou com ``PR altera os controles de segurança sem o rótulo revisao-de-controles''. A trava cobre a política, as exceções, todos os scripts (inclusive o enriquecimento KEV/EPSS, que poderia ser adulterado para anular a regra do KEV), os testes, o workflow e as regras locais.
+
+Ela é uma mitigação parcial, e não substitui \emph{branch protection}. Um PR que apagasse o próprio passo da trava no workflow não seria barrado por ela, porque ela roda na versão do workflow que vem no PR. Um push direto no \texttt{master} também passaria por fora, porque a trava só vale para \texttt{pull\_request}. Além disso, sou a única colaboradora, então quem põe o rótulo sou eu. O que a trava garante é que nenhuma mudança nos controles passa despercebida: ela exige um ato explícito e visível no PR, e a lista dos arquivos alterados fica no resumo da execução. A proteção completa exigiria \emph{branch protection} com o \texttt{security-gate} como \emph{required check} e revisão por outra pessoa, o que o plano gratuito não oferece para repositórios privados.
 
 \subsection{Regras}
 
@@ -208,7 +213,7 @@ ID & Tipo & Alvo & Resumo da justificativa \\
 \midrule
 \endhead
 EXC-001 & falso positivo & \texttt{generic-api-key}, \arq{CAKeyMaterial.java:18} @ \texttt{7bf1e75} & o ``segredo'' é um nome de tipo Java na assinatura do construtor \\
-EXC-002/003 & falso positivo & o mesmo padrão em \arq{docs/diagnostico.md} e \arq{security-exceptions.yml} (commits \texttt{99ce2c2}, \texttt{13b8a45}) & minha documentação citou a assinatura; texto reescrito em \texttt{a6d95f5} \\
+EXC-002/003 & falso positivo & o mesmo padrão em \arq{docs/diagnostico.md} e \arq{security-}\allowbreak\arq{exceptions.yml} (commits \texttt{99ce2c2}, \texttt{13b8a45}) & minha documentação citou a assinatura; texto reescrito em \texttt{a6d95f5} \\
 EXC-008 & falso positivo & \texttt{generic-api-key} no relatório \arq{zap-api.html} @ \texttt{27d0b74} & IDs numéricos aleatórios gerados pelo ZAP no relatório HTML que eu versionei; arquivo retirado da árvore \\
 EXC-004 & não aplicável & CVE-2026-47884, \texttt{spring-webmvc} 6.2.19 & exige \texttt{XsltView} com \texttt{XsltViewResolver} explícito; a API só devolve JSON; vigiada por regra Semgrep bloqueante \\
 EXC-005 & não aplicável & CVE-2026-47890, \texttt{spring-webmvc} 6.2.19 & exige SSE com fragmentos de view; não usados; mesma regra de vigilância \\
@@ -259,7 +264,7 @@ O caso simulado foi o PR \#\PRFALHA{}, rotulado como simulação controlada e fe
 % =====================================================================
 \section{Análise crítica}\label{sec:analise}
 
-A triagem completa, com 31 achados, está em \arq{docs/triagem.md}. Aqui apresento os mais relevantes por classificação. A prioridade considerou severidade (CVSS), probabilidade de exploração (EPSS e KEV), exposição do componente e o papel dele na aplicação.
+A triagem completa, com 32 achados, está em \arq{docs/triagem.md}. Aqui apresento os mais relevantes por classificação. A prioridade considerou severidade (CVSS), probabilidade de exploração (EPSS e KEV), exposição do componente e o papel dele na aplicação.
 
 \subsection{Falsos positivos}
 
@@ -276,7 +281,7 @@ grep -rnE "Xslt|ViewResolver|ModelAndView|SseEmitter|FragmentsRendering|@Control
 
 \subsection{Priorização das CVEs relevantes}
 
-A tabela mostra por que CVEs com a mesma nota tiveram decisões diferentes: a combinação de exploração conhecida, probabilidade, correção disponível e alcance no código pesou mais do que o CVSS sozinho.
+A tabela mostra por que CVEs com a mesma nota tiveram decisões diferentes. O CVSS é a nota base v3.1 da NVD, consultada em 29/11/2026; onde a NVD não tem nota, cito a do fornecedor da distribuição, e as fontes nem sempre concordam (para a CVE-2026-47890, por exemplo, a Red Hat atribui 6,5). Por isso: a combinação de exploração conhecida, probabilidade, correção disponível e alcance no código pesou mais do que o CVSS sozinho.
 
 \begin{center}
 \small
@@ -291,8 +296,9 @@ CVE-2026-47884 & \texttt{spring-webmvc} 6.2.19 & 9,8 & 0,006 & não & não aplic
 CVE-2026-47890 & \texttt{spring-webmvc} 6.2.19 & 9,8 & 0,006 & não & não aplicável: exige SSE com fragmentos (EXC-005) \\
 CVE-2025-48924 & \texttt{commons-lang3} 3.17.0 & 5,3 & 0,019 & não & liberada: média com EPSS $<$ 0,1 \\
 CVE-2026-6357 & \texttt{pip} 25.0.1 (imagem \texttt{ia}) & 5,3 & 0,002 & não & liberada: \texttt{pip} não é executado pela API \\
-CVE-2026-124851 & \texttt{libzstd1} (SO, \texttt{ia}) & n/d & 0,004 & não & investigar: troca do digest da imagem base \\
+CVE-2026-124851 & \texttt{libzstd1} (SO, \texttt{ia}) & 7,5\textsuperscript{RH} & 0,004 & não & corrigida: versão do Debian instalada no Dockerfile \\
 \bottomrule
+\multicolumn{6}{@{}l}{\footnotesize RH: nota da Red Hat (a NVD não publicou CVSS para essa CVE).}
 \end{tabularx}
 \end{center}
 
@@ -304,7 +310,7 @@ CVE-2026-124851 & \texttt{libzstd1} (SO, \texttt{ia}) & n/d & 0,004 & não & inv
 
 \textbf{Infraestrutura.} O compose tinha a senha do Postgres em texto em três lugares (KICS HIGH). Agora ela vem do ambiente (\texttt{\$\{POSTGRES\_PASSWORD:?\}}), há um \arq{.env.example} e, no CI, cada execução gera uma senha aleatória. Testei antes as duas formas de interpolação, porque com uma mensagem no \texttt{:?} o KICS continuava apontando a linha. A porta da IA, publicada em todas as interfaces, passou para \texttt{127.0.0.1}, e os serviços HTTP ganharam \texttt{cap\_drop: [ALL]} e \texttt{no-new-privileges}. Os dois Dockerfiles passaram a rodar sem root: o da IA no ciclo da seção~\ref{sec:ciclo}, e o de benchmark depois da revisão descrita abaixo. As imagens base, que nenhum scanner apontou por usarem tags mutáveis sem ser \texttt{latest} (falso negativo), passaram a ser fixadas por digest no PR \#4.
 
-\textbf{Cabeçalhos.} O ZAP apontou a falta de \texttt{X-Content-Type-Options} e \texttt{Cross-Origin-Resource-Policy} nas duas APIs. O risco é baixo em APIs JSON sem sessão, mas a correção é pequena: um filtro no Spring e um \emph{middleware} na FastAPI acrescentam os dois cabeçalhos em todas as respostas.
+\textbf{Cabeçalhos.} O ZAP apontou a falta de \texttt{X-Content-Type-Options} e \texttt{Cross-Origin-\allowbreak Resource-Policy} nas duas APIs. O risco é baixo em APIs JSON sem sessão, mas a correção é pequena: um filtro no Spring e um \emph{middleware} na FastAPI acrescentam os dois cabeçalhos em todas as respostas.
 
 \subsection{Exceções que não resistiram à revisão}
 
@@ -316,7 +322,25 @@ A API não tem autenticação nem autorização: quem alcança a porta cria serv
 
 \subsection{Achados a investigar e limitações}
 
-``Investigar'' é um estado temporário: o item não bloqueia, mas tem dono (eu), prazo de revisão (13/12/2026) e critério de saída, listados em \arq{docs/triagem.md}. O grupo mais numeroso são os pacotes do sistema operacional da imagem \texttt{ia} (Debian 13): 54 ocorrências HIGH, das quais 53 ainda não têm correção publicada (família \texttt{util-linux}, \texttt{libsqlite3}, \texttt{openssl}, \texttt{ncurses}). Nenhum desses componentes está no caminho de uma requisição. O uvicorn serve HTTP sem TLS dentro da rede do compose, a aplicação não usa SQLite, e utilitários como \texttt{mount} e \texttt{login} não são executados por um processo que, além disso, roda sem root e sem capabilities. A única ocorrência com correção (\texttt{libzstd1}) depende de trocar o digest da imagem base. Aqui há uma interação com a fixação por digest: as correções do SO deixam de entrar sozinhas, e o gatilho para trocar o digest passa a ser o próprio SCA indicar correção disponível. Também ficam em investigação o \texttt{HEALTHCHECK} do Dockerfile da IA (o compose já tem um), as capabilities do Postgres e dos serviços de lote, as CVEs de severidade desconhecida e a página HTML de erro que o Tomcat devolve para URLs malformadas como \texttt{/atos/\%00}, que não traz versão nem detalhe interno.
+``Investigar'' é um estado temporário: o item não bloqueia, mas tem dono (eu), prazo de revisão (13/12/2026) e critério de saída. O gate não cobra esse prazo automaticamente; ele só garante que esses itens apareçam em todo resumo de execução.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\rr}p{5.4cm}X@{}}
+\toprule
+Item em investigação & Critério de saída \\
+\midrule
+53 HIGH e 13 UNKNOWN do SO sem correção publicada (imagem \texttt{ia}) & quando surgir correção, instalar a versão corrigida ou trocar o digest; vira bloqueio sozinho se surgir correção CRITICAL ou entrada no KEV \\
+Instalação pontual de pacotes no \arq{demo-ia/Dockerfile} & remover quando o digest de \texttt{python:3.12-slim} incluir as versões corrigidas \\
+\texttt{HEALTHCHECK} ausente no Dockerfile da IA & adicionar ao Dockerfile (o compose já tem um) \\
+Capabilities de \texttt{postgres}, \texttt{app} e \texttt{graficos} & testar \texttt{cap\_drop} com a lista mínima exigida pelos entrypoints \\
+Página HTML de erro do Tomcat para URL malformada (\texttt{/atos/\%00}) & página de erro JSON no conector ou aceitação formal; hoje não expõe versão nem detalhe interno \\
+CVEs de severidade desconhecida (\texttt{UNKNOWN}) & conferir na NVD; a política não as libera sem triagem \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Os pacotes do SO da imagem \texttt{ia} (Debian 13) merecem um comentário. Três deles tinham correção publicada no Debian, mas ainda não incorporada à imagem base: \texttt{libzstd1}, \texttt{passwd} e \texttt{login.defs}. Como a imagem está fixada por digest, essa correção não entraria sozinha no build, então instalei as versões corrigidas no próprio Dockerfile, com versão exata, para manter o build reprodutível. Sobram 53 ocorrências HIGH e 13 de severidade desconhecida, todas sem correção publicada (família \texttt{util-linux}, \texttt{libsqlite3}, \texttt{openssl}, \texttt{ncurses}, \texttt{libc6}, \texttt{libseccomp2}). Nenhum desses componentes está no caminho de uma requisição. O uvicorn serve HTTP sem TLS dentro da rede do compose, a aplicação não usa SQLite, e utilitários como \texttt{mount} e \texttt{login} não são executados por um processo que, além disso, roda sem root e sem capabilities. Pelo mesmo raciocínio de alcance, liberei as seis CVEs do \texttt{pip} da imagem base, inclusive a CVE-2026-8643, que o GitHub Advisory classifica como 8,0 e o Trivy como média. Todas exigem instalar um pacote malicioso, e o \texttt{pip} só é usado no build, nunca pela API em execução.
 
 Por fim, um gate aprovado significa apenas que nenhum achado das ferramentas configuradas viola a política, e não que a aplicação é segura. Ficam fora do alcance do pipeline a autorização por objeto, a lógica de negócio (por exemplo, a reutilização de uma pessoa já cadastrada com o mesmo CPF e outro nome), a cobertura autenticada do DAST e as vulnerabilidades ainda não publicadas.
 
@@ -347,9 +371,15 @@ SHA-256 de \arq{security_gate.py} & \texttt{ca124f7d...ba49} & \texttt{ca124f7d.
 Trecho do resumo do gate na execução vermelha:
 
 \begin{Verbatim}[numbers=none,samepage=true]
-| iac | checkov 3.4.5; kics 2.2.1 | **BLOQUEADO** | 1 | 11 | 1 | 1 |
+## Security gate: **REPROVADO**
+| secrets | gitleaks 8.30.1 | **APROVADO**  | 0 | 0  | 3   | 3 |
+| sca     | trivy 0.76.2    | **APROVADO**  | 0 | 54 | 348 | 2 |
+| sast    | semgrep 1.185.0 | **APROVADO**  | 0 | 0  | 0   | 0 |
+| iac     | checkov; kics   | **BLOQUEADO** | 1 | 11 | 1   | 1 |
+| dast    | zap 2.17.0      | **APROVADO**  | 0 | 16 | 48  | 1 |
 ### iac: achados bloqueantes
 | CKV_DOCKER_3 | `demo-ia/Dockerfile` | n/d (Checkov OSS) | container sem usuário dedicado roda como root |
+- `security-policy.yml`: `cfafb4d7b1843900b57c7395572796fa7ee748a80b0ed9e8592b44923944a7e5`
 \end{Verbatim}
 
 A correção (commit \texttt{9baecec}) cria um usuário de sistema e troca para ele. O estágio de gráficos, que herda o usuário, volta a root só para instalar suas dependências e termina de novo como 10001, o que também satisfaz o \texttt{CKV\_DOCKER\_8}. Como o job de gráficos grava num diretório do host, o compose passou a rodá-lo com o uid/gid do usuário do host:
@@ -374,7 +404,7 @@ A correção (commit \texttt{9baecec}) cria um usuário de sistema e troca para 
 +    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
 \end{Verbatim}
 
-Antes de enviar, verifiquei localmente que o container sobe saudável, que \texttt{id} dentro dele mostra \texttt{uid=10001(ia)}, que \texttt{POST /classificar} responde e que o job de gráficos gera os PNGs (\arq{docs/evidencias/ciclo-verde/usuario-container.txt}). No CI, a execução verde confirma que a API continuou funcionando sem root: o DAST recebeu 200 em 127 requisições \texttt{POST /classificar}. Trecho do resumo do gate e do relatório do Checkov na execução verde:
+Antes de enviar, verifiquei localmente que o container sobe saudável, que \texttt{id} dentro dele mostra \texttt{uid=10001(ia)}, que \texttt{POST /classificar} responde e que o job de gráficos gera os PNGs (\arq{docs/evidencias/ciclo-verde/usuario-container.txt}; o arquivo foi regerado depois, a partir de um ramo posterior que mantém a mesma correção). No CI, a execução verde confirma que a API continuou funcionando sem root: o DAST recebeu 200 em 127 requisições \texttt{POST /classificar}. Trecho do resumo do gate e do relatório do Checkov na execução verde:
 
 \begin{Verbatim}[numbers=none,samepage=true]
 ## Security gate: **APROVADO**
@@ -387,7 +417,7 @@ checkov-ckv-docker-3.json (execução 46200523877):
 
 \textbf{O controle continuou ativo.} Três fatos sustentam isso. Primeiro, os SHA-256 da política, das exceções e do gate são idênticos nas duas execuções. Segundo, \texttt{git diff a6d95f5 9baecec} altera só \arq{demo-ia/Dockerfile}, \arq{docker-compose.yml} e \arq{.env.example} (9 linhas), e o diff da política entre os dois commits é vazio; o \texttt{CKV\_DOCKER\_3} continua na lista \texttt{checkov\_bloquear}. Terceiro, na execução verde o Checkov continuou avaliando a regra: ela aparece como PASSED em \arq{/demo-ia/Dockerfile} e, naquele momento, ainda como FAILED em \arq{/docker/Dockerfile}, coberto por uma exceção depois substituída por correção. Essa execução mostra que a regra seguia ativa para os demais arquivos. Os arquivos de evidência estão em \arq{docs/evidencias/ciclo-vermelho/} e \arq{docs/evidencias/ciclo-verde/}, e o diff completo está no ZIP.
 
-\textbf{Teste de regressão.} Seguindo a ideia da aula 5 de que uma falha encontrada deve deixar uma ``cicatriz'' no pipeline, o job de DAST passou a registrar o uid do processo principal dos containers \texttt{api} e \texttt{ia} em execução (\texttt{docker compose exec ... id -u}). Se algum deles voltar a rodar como root, o gate bloqueia com a regra \texttt{container-root-em-execucao}, independentemente do que o Dockerfile declara; se o uid não puder ser verificado, é falha de análise. Assim, a correção passa a ser verificada no artefato em execução, e não só na análise estática.
+\textbf{Teste de regressão.} Seguindo a ideia da aula 5 de que uma falha encontrada deve deixar uma ``cicatriz'' no pipeline, o job de DAST passou a registrar o uid do processo principal dos containers \texttt{api} e \texttt{ia} em execução (\texttt{docker compose exec ... id -u}). Se algum deles voltar a rodar como root, o gate bloqueia com a regra \texttt{container-root-em-execucao}, independentemente do que o Dockerfile declara; se o uid não puder ser verificado, é falha de análise. Assim, a correção passa a ser verificada no artefato em execução, e não só na análise estática. Para mostrar que a regra funciona no CI, e não só nos testes unitários, abri o PR \#6, rotulado como simulação controlada e fechado sem merge, que força o serviço \texttt{ia} a subir com \texttt{user: "0:0"} no compose. O Dockerfile continua declarando \texttt{USER 10001}, então o Checkov não percebe nada, mas o gate reprovou com \texttt{container-root-em-execucao} (execução \run{\RUNREGRESSAO}).
 
 % =====================================================================
 \section{Fontes e uso de IA}
