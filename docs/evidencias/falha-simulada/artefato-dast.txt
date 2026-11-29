@@ -1,0 +1,21 @@
+# Artefato dast da execução 46202562375 (PR #3, simulação controlada)
+## seed.json
+{
+  "serventia_id": "",
+  "ato_id": "",
+  "seed_ok": false
+}
+## zap-api.exit: 3
+## zap-api-alcance.json existe? não
+## últimas linhas de zap-api.log
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+## zap-ia.exit: 0
+## zap-ia-alcance.json existe? sim
+## últimas linhas de zap-ia.log
+	http://ia:8000/openapi.json (200 OK)
+	http://ia:8000/health (200 OK)
+	http://ia:8000/classificar (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 2	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 117

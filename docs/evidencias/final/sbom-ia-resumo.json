@@ -1,0 +1,24 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "componentes": 112,
+  "imagem": "poc-otc-ia:latest",
+  "exemplos": [
+    {
+      "name": "fastapi",
+      "version": "0.165.0"
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.9.0"
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0"
+    }
+  ]
+}

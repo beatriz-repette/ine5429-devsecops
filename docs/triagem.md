@@ -16,8 +16,8 @@ Esta triagem parte da primeira execução completa do pipeline, a `46198982938` 
 | D-05 | SCA | Starlette 0.41.3: CVE-2026-48710 (KEV) e 3 HIGH | risco aplicável | corrigido | imagem `ia` |
 | D-06 | SCA | `scipy` sem versão no `requirements.txt` | lacuna de cobertura | corrigido (versão fixada) | `demo-ia` |
 | D-07 | SCA | `matplotlib`/`seaborn` na imagem da API | superfície desnecessária | corrigido (estágio separado) | `demo-ia` |
-| D-08 | SCA | pacotes do SO da imagem `ia` (2 HIGH com correção) | risco aplicável, baixo | investigar | imagem `ia` |
-| D-09 | SCA | CVEs médias com correção e EPSS < 0,1 | risco baixo | liberado pela política | ambas |
+| D-08 | SCA | pacotes do SO da imagem `ia`: 54 HIGH (53 sem correção, 1 com) | risco baixo (não alcançável pela API) | investigar, com prazo | imagem `ia` |
+| D-09 | SCA | CVEs médias com correção e EPSS < 0,1 (inclui `pip` e o binário `pebble`) | risco baixo | liberado pela política | ambas |
 | C-01 | SAST | `joblib.load` sem verificação de integridade (CWE-502) | risco aplicável | mitigado (SHA-256 fixado) | `demo-ia/api.py` |
 | C-02 | SAST | `texto: str` sem limite (CWE-770) | risco aplicável | corrigido | `demo-ia/api.py` |
 | C-03 | SAST | mensagem de exceção ecoada na resposta (CWE-209) | risco aplicável | corrigido no CP0 + regra de regressão | `ApiExceptionHandler` |
@@ -31,16 +31,17 @@ Esta triagem parte da primeira execução completa do pipeline, a `46198982938` 
 | I-07 | IaC | imagens base com tag mutável | falso negativo das ferramentas | corrigido (digest fixado) | Dockerfiles e compose |
 | I-08 | IaC | KICS não executou (flag inexistente) | falha operacional real | corrigido no workflow | pipeline |
 | A-01 | DAST | 40042 Spring Actuator em `/actuator/health` | confirmado, não aplicável | exceção EXC-006, depois corrigido | API `ref-core` |
-| A-02 | DAST | 10021 `X-Content-Type-Options` ausente | risco baixo | investigar | ambas as APIs |
-| A-03 | DAST | 90004 `Cross-Origin-Resource-Policy` ausente | risco baixo | investigar | ambas as APIs |
+| A-02 | DAST | 10021 `X-Content-Type-Options` ausente | risco baixo | corrigido | ambas as APIs |
+| A-03 | DAST | 90004 `Cross-Origin-Resource-Policy` ausente | risco baixo | corrigido | ambas as APIs |
+| A-04 | DAST | 100001 página HTML de erro do Tomcat para URL malformada | risco baixo | investigar, com prazo | API `ref-core` |
 | M-01 | Manual | PIN e SO-PIN do SoftHSM no entrypoint | confirmado, não aplicável | justificado | `docker/app-entrypoint.sh` |
 | M-02 | Manual | senha padrão `ref` no `application.yml` e no entrypoint | risco aplicável | corrigido | `ref-core`, `docker/` |
-| M-03 | Manual | API sem autenticação; `GET /atos/{id}` devolve CPF do operador | risco aplicável | aceito até 13/12/2026, limitação | API `ref-core` |
+| M-03 | Manual | API sem autenticação; `GET /atos/{id}` devolve CPF do operador | risco aplicável | aceito até 13/12/2026 (EXC-009) | API `ref-core` |
 | M-04 | Manual | AC regenerada a cada inicialização | limitação funcional | registrada | `OtcConfig` |
 
 ## Secrets
 
-**S-01, falso positivo.** O Gitleaks varreu 40 commits (o histórico tinha 43; ele não conta merges sem diff próprio nem o commit `cd6c9b1`, que só altera um PDF) e apontou `generic-api-key` em `ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java:18`, commit `7bf1e75`. A linha é a assinatura do construtor: o nome do parâmetro do provedor de chaves ativa o padrão "key" e o "valor" capturado é o nome de tipo do certificado. Não existe valor secreto ali, então a condição apontada não se confirma. Como o Gitleaks varre o histórico, o achado vai reaparecer em toda execução; por isso a exceção EXC-001 aponta o *fingerprint* exato (commit, arquivo, regra, linha), e não o arquivo ou a regra inteira. Um segredo real no mesmo arquivo continuaria bloqueando.
+**S-01, falso positivo.** Na primeira execução, o Gitleaks varreu 40 commits de um histórico de 43 (os 3 restantes são merges, que ele não conta; na versão final, 57 de 60) e apontou `generic-api-key` em `ac-otc/src/main/java/br/ufsc/labrec/poc/ac/ca/CAKeyMaterial.java:18`, commit `7bf1e75`. A linha é a assinatura do construtor: o nome do parâmetro do provedor de chaves ativa o padrão "key" e o "valor" capturado é o nome de tipo do certificado. Não existe valor secreto ali, então a condição apontada não se confirma. Como o Gitleaks varre o histórico, o achado vai reaparecer em toda execução; por isso a exceção EXC-001 aponta o *fingerprint* exato (commit, arquivo, regra, linha), e não o arquivo ou a regra inteira. Um segredo real no mesmo arquivo continuaria bloqueando.
 
 **S-02, falso positivo induzido pela própria documentação.** A primeira execução também bloqueou em `docs/diagnostico.md:44` (commit `99ce2c2`) e `security-exceptions.yml:9` (commit `13b8a45`): ao explicar o falso positivo, eu citei a assinatura literalmente e reproduzi o padrão. É um bom exemplo de como uma exceção mal pensada vira ruído: em vez de afrouxar a regra, reescrevi os textos sem a citação e registrei exceções só para os dois *fingerprints* históricos, que não podem ser apagados sem reescrever o histórico.
 
@@ -58,7 +59,11 @@ O SCA foi feito sobre as imagens construídas, como justificado em `docs/plano.m
 
 **D-06 e D-07.** O `scipy` sem versão é uma lacuna de cobertura e não uma vulnerabilidade: o Trivy ignora requisitos sem versão no `requirements.txt`, e a versão instalada mudaria a cada build. Fixei a versão que a imagem já usava (1.18.1), para não alterar o comportamento do modelo. Já `matplotlib` e `seaborn` só servem ao script de gráficos do benchmark, mas eram instalados na imagem da API; separá-los num estágio `graficos` do Dockerfile tirou da imagem exposta dependências que ela não usa, o que atende ao "dependências efetivamente utilizadas" do enunciado.
 
-**D-08 e D-09.** Os pacotes do sistema operacional seguem uma regra própria, porque a correção depende de atualizar a imagem base e não do código: só CRITICAL com correção bloqueia, e HIGH vai para investigação. A imagem `ia` tem dois HIGH com correção no Debian, que entram na revisão da imagem base. As CVEs médias com correção e EPSS abaixo de 0,1 (por exemplo `commons-lang3` CVE-2025-48924, EPSS 0,019; `log4j-api` CVE-2026-49844, EPSS 0,008; `pip` na imagem `ia`) são liberadas e aparecem na listagem do gate.
+**D-08, risco baixo, em investigação.** Os pacotes do sistema operacional seguem uma regra própria, porque a correção depende de atualizar a imagem base e não do código: só CRITICAL com correção bloqueia, e HIGH vai para investigação. Na versão final, a imagem `ia` (Debian 13) tem 54 ocorrências HIGH em pacotes do SO, das quais 53 **não têm correção publicada**: a família `util-linux` (`mount`, `login`, `libblkid1`, `libmount1` etc., 36 ocorrências), `libsqlite3-0` (3), `openssl`/`libssl3t64` (6), `ncurses` (4), `perl-base`, `libsystemd0`, `libudev1` e `libacl1`. Nenhum desses componentes está no caminho de uma requisição: o uvicorn serve HTTP sem TLS dentro da rede do compose (não usa OpenSSL para isso), a aplicação não usa SQLite, e utilitários como `mount` e `login` não são executados pelo processo (que, além disso, roda sem root e sem capabilities). A única com correção é a CVE-2026-124851 em `libzstd1` (1.5.7+dfsg-1, corrigida em +deb13u1), que depende de uma nova imagem `python:3.12-slim`. A imagem `api` (Ubuntu 26.04) não tem HIGH nem CRITICAL no SO.
+
+Há uma interação com o achado I-07: como as imagens base agora estão fixadas por digest, essas correções não entram sozinhas no próximo build. O gatilho de revisão é o próprio SCA: quando um HIGH ou CRITICAL do SO passar a ter correção, a troca do digest entra num PR. É o que fica previsto para a `libzstd1` (ver a tabela de itens em investigação).
+
+**D-09, liberado pela política.** As CVEs médias com correção e EPSS abaixo de 0,1 são liberadas e aparecem na listagem do gate. Entre elas: `commons-lang3` CVE-2025-48924 (EPSS 0,019), `log4j-api` CVE-2026-49844 (EPSS 0,008), seis CVEs do `pip` 25.0.1 na imagem `ia` (o `pip` vem da imagem base e não é executado pela API, só no build; a CVE-2026-6357, de execução de código, exige instalar um pacote malicioso) e a CVE-2026-97054 na biblioteca padrão Go do binário `/usr/bin/pebble` da imagem `api`, um gerenciador de serviços que vem com a imagem base do Ubuntu e não é invocado (o processo do container é a JVM).
 
 ## SAST
 
@@ -92,7 +97,9 @@ Na execução `46200523877`, o ZAP alcançou as duas APIs com respostas válidas
 
 **A-01, confirmado, mas não aplicável; depois corrigido.** O alerta 40042 (Spring Actuator Information Leak) foi disparado por `/actuator/health`. A política bloqueia essa classe porque, em aplicações Spring, endpoints como `env` e `heapdump` vazam credenciais. Aqui só o `health` estava exposto, devolvendo apenas `{"status":"UP"}`, e `/actuator`, `/actuator/env`, `/actuator/heapdump` e `/actuator/beans` respondiam 404; com essa evidência, registrei a exceção EXC-006. A revisão apontou que dava para corrigir em vez de excetuar, e corrigi: o Actuator passou para uma porta de gerenciamento própria (`management.server.port: 8081`) ligada a `127.0.0.1` dentro do container. O `HEALTHCHECK` roda dentro do container e continua funcionando; na porta 8080, que é a exposta e a que o ZAP testa, `/actuator/health` agora responde 404. A exceção foi retirada.
 
-**A-02 e A-03, investigar.** Faltam `X-Content-Type-Options: nosniff` e `Cross-Origin-Resource-Policy` nas respostas das duas APIs. São alertas de risco baixo e as APIs respondem JSON, não HTML, sem cookies nem sessão; o impacto prático é pequeno, mas a correção também é pequena (um filtro de cabeçalhos), e fica registrada como melhoria.
+**A-02 e A-03, corrigidos.** Faltavam `X-Content-Type-Options: nosniff` e `Cross-Origin-Resource-Policy` nas respostas das duas APIs. Eram alertas de risco baixo (APIs JSON, sem cookies nem sessão), mas a correção era pequena: um filtro no `ref-core` (`CabecalhosDeSegurancaFilter`) e um *middleware* na FastAPI acrescentam os dois cabeçalhos em todas as respostas, e o teste de integração do fluxo HTTP confere o `nosniff`.
+
+**A-04, risco baixo, em investigação.** Depois que o ZAP passou a atacar também os segmentos de caminho, apareceu o alerta 100001 (*Unexpected Content-Type*): para URLs malformadas, como `/atos/%00`, o próprio Tomcat recusa a requisição antes de ela chegar ao Spring e devolve uma página HTML de erro 400. Conferi o conteúdo: a página não traz versão do servidor nem detalhe interno, só o título "HTTP Status 400 – Bad Request". O impacto é apenas a inconsistência de formato da resposta.
 
 ## Revisão manual (o que os scanners não viram)
 
@@ -102,9 +109,22 @@ Na execução `46200523877`, o ZAP alcançou as duas APIs com respostas válidas
 
 **M-03, risco aplicável, aceito temporariamente.** A API não tem autenticação nem autorização: qualquer cliente que alcance a porta cria serventias, submete atos e consulta qualquer ato pelo UUID, e a resposta inclui o CPF do operador e o certificado. Os IDs são UUIDv7, que começam com o horário de criação; isso não os torna adivinháveis (há 74 bits aleatórios), mas, como lembra a aula, um identificador longo não substitui autorização por objeto (*S-Aula2, BOLA/IDOR*). Nenhum dos scanners cobre isso: o ZAP não sabe quem deveria ver o quê. É o caminho de ataque mais relevante da aplicação: quem chegar à porta consegue gravar atos com OTC válido e ler dados pessoais.
 
-Como nenhum scanner aponta esse achado, ele não entra no `security-exceptions.yml`, mas registro a aceitação com os mesmos campos. *Escopo:* toda a API do `ref-core`. *Por que é aceitável agora:* a API só roda no ambiente local e no runner efêmero do CI, com dados sintéticos; no host ela está publicada só em `127.0.0.1`. *Risco residual:* dentro da rede do compose a porta 8080 é alcançável por qualquer container da mesma rede (é assim que o ZAP a testa), e qualquer processo local do host também a alcança. *Controles compensatórios:* exposição restrita ao host local, ausência de dados reais, imutabilidade e trilha de auditoria no banco, que tornam qualquer gravação indevida rastreável. *Responsável:* Beatriz Repette. *Revisão:* até 13/12/2026, ou antes de qualquer implantação fora do ambiente local, o que vier primeiro. A correção prevista é Spring Security com papéis de operador e de consulta e checagem de serventia por objeto; até lá, a ausência de autenticação também é uma limitação declarada do DAST.
+Como nenhum scanner aponta esse achado, registrei a aceitação no `security-exceptions.yml` como EXC-009, na categoria `manual`: o gate não tem achado para casar com ela, mas valida os campos e o prazo, e reprova o pipeline quando a data vencer. *Escopo:* toda a API do `ref-core`. *Por que é aceitável agora:* a API só roda no ambiente local e no runner efêmero do CI, com dados sintéticos; no host ela está publicada só em `127.0.0.1`. *Risco residual:* dentro da rede do compose a porta 8080 é alcançável por qualquer container da mesma rede (é assim que o ZAP a testa), e qualquer processo local do host também a alcança. *Controles compensatórios:* exposição restrita ao host local, ausência de dados reais, imutabilidade e trilha de auditoria no banco, que tornam qualquer gravação indevida rastreável. *Responsável:* Beatriz Repette. *Revisão:* até 13/12/2026, ou antes de qualquer implantação fora do ambiente local, o que vier primeiro. A correção prevista é Spring Security com papéis de operador e de consulta e checagem de serventia por objeto; até lá, a ausência de autenticação também é uma limitação declarada do DAST.
 
 **M-04, limitação funcional.** A AC é gerada em memória a cada inicialização, então a verificação de assinatura de atos antigos falha depois de reiniciar a API. Não é falha de segurança da entrega, mas afeta a interpretação do endpoint `/verificacao`.
+
+## Itens em investigação: dono, prazo e critério de saída
+
+"Investigar" é um estado temporário: o item não bloqueia, mas precisa de decisão. Todos os itens abaixo têm como responsável Beatriz Repette e revisão até 13/12/2026, junto com as exceções.
+
+| Item | Critério de saída |
+| --- | --- |
+| D-08 `libzstd1` (imagem `ia`) | trocar o digest de `python:3.12-slim` por uma imagem com `+deb13u1` e confirmar no SCA |
+| D-08 demais HIGH do SO sem correção | reavaliar a cada execução; vira bloqueio se surgir correção CRITICAL ou entrada no KEV (regra da política) |
+| I-05 `HEALTHCHECK` nos Dockerfiles `demo-ia` e `docker` | adicionar `HEALTHCHECK` ao `demo-ia/Dockerfile` (o compose já tem um); a imagem de lote não precisa |
+| I-06 capabilities de `postgres`, `app` e `graficos` | testar `cap_drop` com a lista mínima de capabilities do entrypoint do Postgres |
+| A-04 erro HTML do Tomcat | configurar uma página de erro JSON para o conector ou aceitar formalmente |
+| SCA: CVEs de severidade `UNKNOWN` | conferir na NVD; a política as manda para investigação para que não sejam liberadas sem triagem |
 
 ## Limitações de cobertura
 

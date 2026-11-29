@@ -1,19 +1,18 @@
 # Handoff (estado para continuar em outra sessão)
 
-Atualizado em: 28/11/2026, durante o CP5.
+Atualizado em: 28/11/2026, durante o CP7.
 
 ## Estado dos checkpoints
 
 | CP | Estado |
 | --- | --- |
-| CP0 Diagnóstico + API HTTP | concluído, PR #1 integrado (`5fe7119`) |
+| CP0 Diagnóstico + API HTTP | concluído, PR #1 (`5fe7119`) |
 | CP1 Plano | concluído (`docs/plano.md`), revisado |
-| CP2 Workflow de coleta | no PR #2 (branch `cp2-pipeline-coleta`) |
-| CP3 Gate | no PR #2; 30 testes pytest |
-| CP4 Triagem | `docs/triagem.md`; revisão advogado do diabo em andamento |
-| CP5 Demonstrações | bloqueio: execução 46198982938; ciclo: em andamento no PR #2 |
-| CP6 Relatório + ZIP | não iniciado |
-| CP7 Auditoria | não iniciado |
+| CP2/CP3 Pipeline e gate | concluído, PR #2 (`4990ec8`) |
+| CP4 Triagem | concluído (`docs/triagem.md`), revisada pelo advogado do diabo |
+| CP5 Demonstrações | concluído: bloqueio 46198982938; ciclo 46199964054 → 46200523877; falha simulada 46202562375 (PR #3 fechado); digests PR #4 (`edc89f8`) |
+| CP6 Relatório + ZIP | `entrega/relatorio-devsecops.pdf`, `entrega/ine5429-devsecops-pipeline.zip`, branch `cp7-entrega` |
+| CP7 Auditoria | em andamento |
 
 ## Onde está cada coisa
 
@@ -34,7 +33,7 @@ Atualizado em: 28/11/2026, durante o CP5.
 
 ## Próximos passos
 
-1. Ciclo: execução vermelha só com `CKV_DOCKER_3` em `demo-ia/Dockerfile` → commit com `USER` → execução verde → `docs/ciclo.md` → merge do PR #2 (merge commit).
-2. PR de simulação de falha operacional (DAST com `DAST_URL_API` numa porta fechada), fechado sem merge.
-3. Fixar imagens base por digest (I-07) em PR próprio.
-4. Relatório LaTeX em `entrega/relatorio/`, ZIP, roteiro de estudo, auditoria final.
+1. Auditoria final com 6 subagentes (5 critérios + entrega/IA); corrigir apontamentos.
+2. Regerar PDF (`cd entrega/relatorio && latexmk -pdf relatorio.tex`, copiar para `entrega/relatorio-devsecops.pdf`) e ZIP (`entrega/montar_zip.sh a6d95f5 9baecec`).
+3. PR #5 (`cp7-entrega`) com docs e entrega; merge com o gate verde.
+4. Bea: revisar o PDF (preencher matrícula na capa, se quiser), revisar `docs/uso-de-ia.md` e enviar no Moodle até 01/12 23:59.

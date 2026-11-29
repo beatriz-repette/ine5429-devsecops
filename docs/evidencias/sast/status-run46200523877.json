@@ -1,0 +1,18 @@
+{
+  "concluido": true,
+  "commit": "70526bb24e9121f5dd559df2c32579e1c26fa2ba",
+  "execucao": "46200523877",
+  "gerado_em": "2026-11-28T23:13:41.568454+00:00",
+  "categoria": "sast",
+  "ferramenta": "semgrep",
+  "versao": "1.185.0",
+  "alvo": "*.java e *.py (ac-otc, ref-core, benchmark, demo-ia)",
+  "rulesets": [
+    "p/java",
+    "p/python",
+    "p/owasp-top-ten",
+    ".semgrep/regras-projeto.yml"
+  ],
+  "exit_code": 0,
+  "regras_executadas": 220
+}
