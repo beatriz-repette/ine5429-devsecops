@@ -1,6 +1,6 @@
 # Pipeline DevSecOps — arquivos da entrega (INE5429, Beatriz Repette)
 
-Este ZIP contém tudo o que o workflow invoca e o necessário para conferir a decisão de bloqueio e a correção do ciclo. Repositório (privado): `beatriz-repette/ine5429-devsecops`. O relatório em PDF, com a configuração integral no apêndice, e este ZIP bastam para a avaliação; o acesso ao repositório pode ser dado se for útil.
+Este ZIP contém tudo o que o workflow invoca e o necessário para conferir a decisão de bloqueio e a correção do ciclo. Repositório público: https://github.com/beatriz-repette/ine5429-devsecops, onde também ficam as execuções do pipeline citadas no relatório.
 
 | Caminho | O que é |
 | --- | --- |
@@ -17,6 +17,6 @@ Este ZIP contém tudo o que o workflow invoca e o necessário para conferir a de
 | `docker-compose.yml`, `docker/*.Dockerfile`, `demo-ia/Dockerfile`, `.env.example`, `.dockerignore` | infraestrutura analisada pelo IaC e usada pelo DAST |
 | `diffs/` | diff do ciclo (vermelho → verde), diff da política entre os dois commits (vazio), diff das correções da triagem e diff da adaptação HTTP (PR #1) |
 | `docs/triagem.md`, `docs/ciclo.md`, `docs/plano.md`, `docs/uso-de-ia.md` | triagem completa dos achados, ciclo de correção, plano e registro de uso de IA citados no relatório |
-| `docs/evidencias/` | resumos selecionados das execuções citadas no relatório (ver `docs/evidencias/LEIAME.md`) |
+| `docs/evidencias/` | resumos selecionados das execuções citadas no relatório (ver `docs/evidencias/README.md`) |
 
 As imagens dos scanners são referenciadas por digest dentro do workflow e não estão incluídas.

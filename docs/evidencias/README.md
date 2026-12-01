@@ -15,4 +15,4 @@ Resumos selecionados das execuções usadas no relatório. Os relatórios brutos
 | `regressao-simulada/` | 46205969499 | PR #6 | simulação controlada: `ia` com `user: "0:0"` no compose; IaC aprovado, gate REPROVADO por `container-root-em-execucao`; PR fechado sem merge |
 | `final/` | 46202978993 | `edc89f8` | versão final no `master`: gate APROVADO, alcance do DAST e resumos dos SBOMs |
 
-Links: `https://github.com/beatriz-repette/ine5429-devsecops/actions/runs/<execução>` (repositório privado).
+Links: `https://github.com/beatriz-repette/ine5429-devsecops/actions/runs/<execução>` (repositório público).
