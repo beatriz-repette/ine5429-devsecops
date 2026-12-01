@@ -28,7 +28,7 @@ Roda em PR para o `master`, em push no `master` e manualmente. `concurrency` can
 
 **Pergunta provável:** "Seus jobs ficam verdes mesmo com achados. Isso não é `continue-on-error` disfarçado?" — Os jobs de coleta não decidem nada; eles terminam com sucesso se conseguiram rodar e publicar o resultado. O enunciado permite isso desde que a decisão final preserve os bloqueios, e o `security-gate` reprova o pipeline. Se um job de coleta morrer antes de publicar o `status.json`, o gate marca `FALHA_DE_ANALISE` e reprova.
 
-**Pergunta provável:** "E se alguém fizer merge com o gate vermelho?" — No plano gratuito com repositório privado, o GitHub recusa *branch protection* ("Upgrade to GitHub Pro"). O controle compensatório foi processual: só fiz merge com o gate verde, e isso é verificável pelas execuções ligadas a cada merge commit. Em um repositório público ou com GitHub Pro, eu marcaria o `security-gate` como *required check*.
+**Pergunta provável:** "E se alguém fizer merge com o gate vermelho?" — Não dá: o `master` tem *branch protection* exigindo o `security-gate` aprovado, valendo também para administradores e sem *force push*. Enquanto o repositório era privado no plano gratuito o GitHub recusava essa proteção, e o controle era processual (só merge com gate verde, verificável pelas execuções de cada merge commit); quando o repositório ficou público, a proteção foi ativada, e o PR #10 ficou no estado `BLOCKED` até o gate ser aprovado.
 
 ## 4. O gate (`scripts/security_gate.py`)
 
@@ -66,7 +66,7 @@ O ZAP API scan importa a especificação OpenAPI e gera requisições para cada 
 
 ## 7.1 O que mudou depois da auditoria final
 
-- **Trava de controles:** um PR que altera política, exceções, scripts, testes, workflow ou `.semgrep/` só passa com o rótulo `revisao-de-controles`. Demonstrada na execução 46204246842 (PR #5 sem rótulo, reprovado). É mitigação parcial: um PR que apague o passo da trava, ou um push direto no `master`, passam por fora; a proteção completa seria *branch protection*, indisponível no plano gratuito para repositório privado.
+- **Trava de controles:** um PR que altera política, exceções, scripts, testes, workflow ou `.semgrep/` só passa com o rótulo `revisao-de-controles`. Demonstrada na execução 46204246842 (PR #5 sem rótulo, reprovado). Com a *branch protection* do `master`, um push direto deixou de passar por fora; o que resta é um PR que apague o próprio passo da trava, que depende de revisão humana.
 - **Histórico exigido:** o gate exige checkout não raso e `commits_varridos` igual a `git rev-list --no-merges --count HEAD` (o Gitleaks não conta merges).
 - **KEV/EPSS obrigatório:** sem o enriquecimento, o SCA é falha de análise. Severidade desconhecida e MEDIUM sem EPSS vão para investigação, nunca para liberação.
 - **Regressão do root:** o DAST registra o uid dos containers em execução; uid 0 bloqueia (`container-root-em-execucao`). Demonstrado no PR #6 (execução 46205969499): o Checkov aprovou, porque o Dockerfile diz `USER 10001`, mas o gate reprovou pelo uid real.
