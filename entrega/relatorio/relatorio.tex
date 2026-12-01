@@ -171,7 +171,7 @@ serventia existente, e a especificação OpenAPI fica em
 
 Os 26 testes que já existiam continuaram passando, e foram acrescentados 2
 testes de integração do fluxo HTTP. A adaptação entrou pelo merge
-\texttt{5fe7119}, e o diff está no ZIP. O trecho abaixo, extraído de
+\texttt{5fe7119}, que pode ser consultado no repositório. O trecho abaixo, extraído de
 \arq{docs/evidencias/cp0/fluxo-http.txt}, mostra o fluxo exercido via
 \texttt{docker compose} com dados fictícios, e a
 Tabela~\ref{tab:requisitos} relaciona cada requisito à forma como ele é
@@ -218,10 +218,10 @@ estão no \texttt{master}, exceto o da simulação de falha, que ficou no
 PR~\#3, fechado sem merge. O repositório é público e pode ser acessado
 em \url{https://github.com/beatriz-repette/ine5429-devsecops}, onde cada
 execução da Tabela~\ref{tab:execucoes} fica em
-\texttt{actions/runs/<execução>}. Além disso, a configuração efetivamente
-usada (workflow, política, exceções, gate com seus testes, scripts e
-regras locais) e os diffs da correção também estão no ZIP entregue junto
-com este relatório.
+\texttt{actions/runs/<execução>}. A versão que corresponde às evidências
+é o commit \texttt{e5fe312}, cuja configuração (workflow, política,
+exceções, gate com seus testes, scripts e regras locais) não mudou
+nos commits posteriores, que só alteraram documentação e o relatório.
 
 \begin{table}[H]
 \centering
@@ -843,7 +843,7 @@ host, o compose passou a rodá-lo com o uid e o gid do usuário do host.
      image: poc-otc-graficos:latest
 \textcolor{verde}{+    user: "$\{HOST_UID:-1000\}:$\{HOST_GID:-1000\}"}
 \end{Verbatim}
-\fonte{Commit \texttt{9baecec}; o diff completo está no ZIP.}
+\fonte{Commit \texttt{9baecec}; o diff completo está no repositório.}
 \end{figure}
 
 Antes do envio, foi verificado localmente que o container sobe saudável,
