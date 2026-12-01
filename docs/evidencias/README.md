@@ -11,8 +11,13 @@ Resumos selecionados das execuções usadas no relatório. Os relatórios brutos
 | `dast/` | 46200523877 | `9baecec` | alcance do ZAP por método, caminho e status; seed; resumo dos alertas |
 | `secrets/`, `sast/` | 46200523877 | `9baecec` | status do Gitleaks (commits varridos) e resumo do Semgrep (regras e arquivos) |
 | `falha-simulada/` | 46202562375 | PR #3 | simulação controlada (DAST sem alvo): `FALHA_DE_ANALISE`, PR fechado sem merge |
+| `final/` | 46206814212 | `e5fe312` | versão final no `master`: gate APROVADO, alcance do DAST e resumos dos SBOMs |
+
+As pastas abaixo registram demonstrações complementares que não são citadas no relatório.
+
+| Pasta | Execução | Commit | O que mostra |
+| --- | --- | --- | --- |
 | `trava-controles/` | 46204246842 | PR #5 sem rótulo | trava: PR que altera arquivos de controle sem o rótulo `revisao-de-controles` é reprovado |
 | `regressao-simulada/` | 46205969499 | PR #6 | simulação controlada: `ia` com `user: "0:0"` no compose; IaC aprovado, gate REPROVADO por `container-root-em-execucao`; PR fechado sem merge |
-| `final/` | 46202978993 | `edc89f8` | versão final no `master`: gate APROVADO, alcance do DAST e resumos dos SBOMs |
 
 Links: `https://github.com/beatriz-repette/ine5429-devsecops/actions/runs/<execução>` (repositório público).

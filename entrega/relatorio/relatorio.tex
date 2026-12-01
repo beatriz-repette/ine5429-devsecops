@@ -408,6 +408,15 @@ permite comparar execuções. O gate tem 47 testes pytest, que rodam no job
 \texttt{gate-tests}, e, se eles falharem, o gate reprova, porque a decisão
 deixaria de ser confiável.
 
+Por fim, o gate só cumpre seu papel se o merge depender dele. Por isso,
+o ramo \texttt{master} tem uma regra de proteção do GitHub que exige o
+job \texttt{security-gate} aprovado antes de qualquer merge, vale também
+para a administradora do repositório e proíbe \textit{force push} e
+exclusão do ramo. Dessa forma, um PR com o gate reprovado, em falha de
+análise ou ainda em execução não pode ser integrado, como se verificou
+no PR~\#10, que o GitHub manteve no estado \texttt{BLOCKED} até o gate
+ser aprovado.
+
 \subsection{Regras}
 
 As regras combinam severidade com aplicabilidade e contexto, em vez de
